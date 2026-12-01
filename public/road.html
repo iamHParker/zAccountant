@@ -16,6 +16,8 @@
 <div id="road" v-cloak>
   <header class="top">
     <div class="brand">z<span>Accountant</span> <span class="muted small">Road</span></div>
+    <!-- Newer version (Homer, 2026-12-01): checked every hour; a tap reloads. Unsent items stay on the phone. -->
+    <button v-if="newerBuild" type="button" class="newer-btn" @click="reloadPage" :title="'Build ' + newerBuild + ' is out. Tap to reload'">⟳ Newer version</button>
     <div class="road-status" v-if="key">
       <span class="pill" :class="online ? 'ok' : 'warn'">{{ online ? 'Online' : 'No signal' }}</span>
       <button class="small" v-if="waiting" :disabled="syncing || !online" @click="sync">{{ syncing ? 'Sending…' : `Send ${waiting}` }}</button>

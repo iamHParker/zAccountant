@@ -42,6 +42,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .desk-top .user-sep { opacity: .6; }
 .desk-top .user-job { font-weight: 500; }
 .desk-top .who button.link { color: var(--banner-ink); }
+/* "Newer version available" (Homer, 2026-12-01): a yellow pill in the banner (desk) or header (Road); a click reloads. */
+button.newer-btn { margin: 0; padding: 4px 12px; border-radius: 999px; border: 0; background: #ffd84d; color: #3b2f00; font-weight: 700; white-space: nowrap; cursor: pointer; }
+button.newer-btn:hover { background: #ffe680; }
+body.road button.newer-btn { padding: 3px 10px; font-size: 13px; }
 .rail { display: flex; gap: 2px; flex-wrap: wrap; padding: 5px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
 .rail button { margin: 0; padding: 6px 12px; font-weight: 500; color: var(--ink); }
 .rail button:hover:not(.active) { background: var(--tint); }

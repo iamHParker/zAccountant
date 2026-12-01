@@ -24,6 +24,9 @@
   <header class="top desk-top">
     <div class="top-banner">
       <div class="brand"><span class="brand-tile" aria-hidden="true">z</span><span class="brand-name">z<span>Accountant</span></span></div>
+      <!-- Newer version (Homer, 2026-12-01): checked every hour; a click reloads the page onto the new build. -->
+      <button v-if="newerBuild" type="button" class="newer-btn" @click="reloadPage"
+        :title="'Build ' + newerBuild + ' is out. Save what you are typing, then click to reload'">⟳ Newer version available</button>
       <select v-if="!auth.screen && companies.length" v-model="companyId" aria-label="Company">
         <option v-for="c in companies" :value="c.id">{{ c.name }}</option>
       </select>

@@ -287,6 +287,8 @@ export function createApp(pool, { log } = {}) {
   // set there shows here too. Public: names and prices only.
   // What this site has turned on, for the screens to show or hide a button (no sign-in: no company data).
   app.get('/api/public/features', (req, res) => res.json({ receiptReading: receiptReadingOn() }));
+  // The build running now. Open pages ask every hour and show "Newer version available" when it changed.
+  app.get('/api/public/version', (req, res) => res.set('Cache-Control', 'no-store').json({ version: appVersion() }));
   app.get('/api/public/plans', (req, res) => {
     const list = (o) => Object.entries(o).map(([key, p]) => ({ key, name: p.name, monthlyCents: p.monthlyCents, annualCents: p.annualCents, note: p.note ?? null, points: p.points ?? [] }));
     res.json({ plans: list(PLANS), addOns: list(ADD_ONS) });
@@ -875,7 +877,10 @@ export function createApp(pool, { log } = {}) {
   // The app and the Road page: the HTML shell, and its screens compiled on the server (src/core/pages.js).
   const pageRoutes = (paths, file, id, script) => {
     const load = () => page(`${publicDir}${file}`, id);
-    app.get(paths, (req, res) => res.type('html').send(load().shell));
+    // The page carries the build it came from, so it can tell when a newer one is deployed (public/updateCheck.js).
+    // no-cache: the browser asks again each time (a cheap "has it changed?"), so a reload always gets the newest page.
+    app.get(paths, (req, res) => res.type('html').set('Cache-Control', 'no-cache')
+      .send(load().shell.replace('</head>', `  <meta name="zacc-build" content="${appVersion()}">\n</head>`)));
     app.get(script, (req, res) => res.type('text/javascript').set('Cache-Control', 'no-cache').send(load().code));
   };
   pageRoutes(['/app', '/app/'], 'index.html', 'app', '/app.render.js');
