@@ -97,6 +97,12 @@ sending.
 `Build 0.1.0+b8e08b2`. The part after `+` names the exact code installed. A report already includes it, but if you
 send us a screenshot or tell us about a problem some other way, mention that number.
 
+**"⟳ Newer version available".** Once an hour (and when you come back to the tab) zAccountant checks whether a
+newer build has been put on the server. If so, a yellow **⟳ Newer version available** button appears in the blue
+banner at the top (on the Road page: **⟳ Newer version** at the top right). Finish and save what you are typing, then
+click it: the page reloads onto the new build. Nothing reloads by itself. On the Road page, anything not yet sent
+stays on the phone and is still there after the reload.
+
 ## 6. Keeping your account safe
 
 > **Alpha testing: keep your own backup.** Download a copy of your books regularly from **Settings → Back up your

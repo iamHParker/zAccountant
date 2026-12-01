@@ -33,6 +33,7 @@ Find the task, follow the link.
 - [arrange the Home page cards, see the Statistics](tier-1-books.md#home-cards-and-statistics)
 - [make the screen bigger (zoom) or full screen](tier-1-books.md#zoom-bottom-of-the-screen)
 - [report a problem or find my build number](tier-0-everyone.md#5-beta-feedback-telling-us-about-a-problem)
+- [what "Newer version available" means](tier-0-everyone.md#5-beta-feedback-telling-us-about-a-problem)
 
 **Everyday money**
 

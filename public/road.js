@@ -13,6 +13,7 @@ import { fillFromReceipt, filledText, droppedPictures, tripForDate, DAY_RUN } fr
 import { fileTakenAt } from '/photoDate.js';
 import { projectChoices, projectLabel as projectPickText } from '/projectPick.js';
 import { similarProjects } from '/projectSimilar.js';
+import { watchForUpdates } from '/updateCheck.js';
 
 const KEY_STORE = 'zacc.roadKey';
 const SUMMARY_STORE = 'zacc.roadSummary';
@@ -116,7 +117,7 @@ createApp({
     return {
       key: getLocal(KEY_STORE), pasted: '', keyProblem: '', message: null,
       summary: (() => { try { return JSON.parse(getLocal(SUMMARY_STORE) ?? 'null'); } catch { return null; } })(),
-      online: navigator.onLine, syncing: false, syncAgain: false, busy: false,
+      newerBuild: '', online: navigator.onLine, syncing: false, syncAgain: false, busy: false,
       items: [], tripKey: getLocal('zacc.roadTrip') ?? '',
       tripForm: null, projectSearch: '', costForm: null, timeForm: null, checkForm: null, bookingForm: null, buyForm: null, blockForm: null, blockDay: today(), blockTypes: BLOCK_TYPES, blockIcon: BLOCK_ICON, kinds: KINDS, reading: false,
       bookingKinds: BOOKING_KINDS, dayRun: DAY_RUN, bookingIcon: BOOKING_ICON, bookingDates: BOOKING_DATES,
@@ -303,8 +304,13 @@ createApp({
     try { this.items = await allItems(); } catch { this.flash('This browser is not letting the page save anything (private browsing?). Items can\'t be kept offline.', 'bad'); }
     if (this.key) { await this.refresh(); await this.sync(); }
     setInterval(() => { if (this.waiting && this.online) this.sync(); }, 60_000);
+    // Every hour (and back to this page): has a newer build been deployed? Then the header offers a reload.
+    // Reloading is safe here: anything not yet sent waits on the phone and is still there afterwards.
+    watchForUpdates((build) => { this.newerBuild = build; });
   },
   methods: {
+    /** The banner's "Newer version available": load the page again, which brings the new build. */
+    reloadPage() { location.reload(); },
     money,
     usDate(d) { const x = /^(\d{4})-(\d{2})-(\d{2})/.exec(d ?? ''); return x ? `${x[2]}/${x[3]}/${x[1]}` : (d ?? ''); },
     /** A message at the bottom. Good news goes after 4 seconds, a problem after 10 (Homer, 2026-11-19: it stayed on screen). */

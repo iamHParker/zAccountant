@@ -9,6 +9,7 @@ import { picturesFromClipboard } from '/paste.js';
 import { fillFromReceipt, filledText, droppedPictures, cardAccountFor } from '/receipt.js';
 import { clockTime, clock12, hhmm, nextDay } from '/clock.js';
 import { payeeKey, payeeRuleText } from '/payee.js';
+import { watchForUpdates } from '/updateCheck.js';
 import { projectChoices, projectLabel } from '/projectPick.js';
 import { similarProjects } from '/projectSimilar.js';
 
@@ -338,7 +339,7 @@ createApp({
         { id: 'accounts', label: 'Accounts' }, { id: 'payroll', label: 'Payroll' }, { id: 'settings', label: 'Settings' },
       ],
       help: { q: '', id: 'start', from: 'home' },
-      version: '', siteFeatures: { receiptReading: false },
+      version: '', newerBuild: '', siteFeatures: { receiptReading: false },
       zoom: lastZoom(), ZOOM_MIN, ZOOM_MAX, NEW_CONTACT, COMMENT_LINE, renaming: null, cardNums: '', ENTRY_OWNER, CORRECTABLE, mine: { name: '', current: '', next: '', code: '' }, profile: null,
       MONTHS: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       fullscreen: false, fullscreenOk: !!document.documentElement.requestFullscreen,
@@ -494,6 +495,8 @@ createApp({
       this.refreshItems();
     });
     startRecorder();
+    // Every hour (and back to this tab): has a newer build been deployed? Then the banner offers a reload.
+    watchForUpdates((build) => { this.newerBuild = build; });
     onSignInNeeded = (next) => {
       if (this.auth.screen) return; // already on a sign-in screen
       if (this.message?.kind === 'bad') this.message = null;
@@ -510,6 +513,8 @@ createApp({
     } catch { this.goAuth(location.hash === '#signup' ? 'signup' : 'signin'); }
   },
   methods: {
+    /** The banner's "Newer version available": load the page again, which brings the new build. */
+    reloadPage() { location.reload(); },
     money,
     blankLine,
     usDate(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d ?? ''); return m ? `${m[2]}/${m[3]}/${m[1]}` : (d ?? ''); },
