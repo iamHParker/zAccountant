@@ -97,8 +97,8 @@ sending.
 `Build 0.1.0+b8e08b2`. The part after `+` names the exact code installed. A report already includes it, but if you
 send us a screenshot or tell us about a problem some other way, mention that number.
 
-**"⟳ Newer version available".** Once an hour (and when you come back to the tab) zAccountant checks whether a
-newer build has been put on the server. If so, a yellow **⟳ Newer version available** button appears in the blue
+**"⟳ Newer version available".** Each time you sign in (and when you come back to a tab left open for a day or more)
+zAccountant checks whether a newer build has been put on the server. If so, a yellow **⟳ Newer version available** button appears in the blue
 banner at the top (on the Road page: **⟳ Newer version** at the top right). Finish and save what you are typing, then
 click it: the page reloads onto the new build. Nothing reloads by itself. On the Road page, anything not yet sent
 stays on the phone and is still there after the reload.

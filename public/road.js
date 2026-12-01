@@ -304,9 +304,9 @@ createApp({
     try { this.items = await allItems(); } catch { this.flash('This browser is not letting the page save anything (private browsing?). Items can\'t be kept offline.', 'bad'); }
     if (this.key) { await this.refresh(); await this.sync(); }
     setInterval(() => { if (this.waiting && this.online) this.sync(); }, 60_000);
-    // Every hour (and back to this page): has a newer build been deployed? Then the header offers a reload.
-    // Reloading is safe here: anything not yet sent waits on the phone and is still there afterwards.
-    watchForUpdates((build) => { this.newerBuild = build; });
+    // Newer build deployed? Checked when the page opens, and on return to it after a day. Then the header offers a
+    // reload, which is safe here: anything not yet sent waits on the phone and is still there afterwards.
+    watchForUpdates((build) => { this.newerBuild = build; }).check();
   },
   methods: {
     /** The banner's "Newer version available": load the page again, which brings the new build. */

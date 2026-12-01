@@ -1,13 +1,13 @@
-// "Newer version available" (Homer, 2026-12-01). Every hour, and when you come back to the tab, the page asks the
-// server which build it is running now. If that differs from the build this page was loaded from (written into the
-// page as <meta name="zacc-build">), the banner offers a reload.
+// "Newer version available" (Homer, 2026-12-01). At start-up (on the desk: right after you sign in, i.e. once you are
+// past security) the page asks the server which build it is running now. If that differs from the build this page
+// was loaded from (written into the page as <meta name="zacc-build">), the banner offers a reload. A tab left open
+// for days also asks again when you come back to it, at most once a day.
 //
 // ℹ️ Why it's needed: a browser tab can stay open for days. When we deploy a new build on Railway, that tab keeps
 // running the old code until it is reloaded, like an engineer still working from last week's drawing set. This is
 // the transmittal that says a new revision is out. It never reloads by itself, so nothing half-typed is lost.
 
-export const HOUR = 60 * 60 * 1000;
-const RECHECK_ON_RETURN = 5 * 60 * 1000; // back to the tab: ask again only if the last ask was 5+ minutes ago
+export const DAY = 24 * 60 * 60 * 1000;
 
 /** True when the server is running a different build from the one this page came from. Blank on either side: no. */
 export function isNewer(running, live) {
@@ -20,13 +20,13 @@ export function pageBuild(doc = document) {
 }
 
 /**
- * Starts watching. Calls onNewer(liveBuild) once, the first time the server reports a different build, then stops.
- * No signal or a server hiccup is simply tried again at the next check.
+ * Starts watching and gives back check(), for the page to call at start-up (the desk calls it after sign-in).
+ * Coming back to the tab checks again if the last check was a day or more ago. onNewer(liveBuild) is called once,
+ * the first time the server reports a different build; then it stops. No signal or a server hiccup: tried next time.
  */
-export function watchForUpdates(onNewer, { running = pageBuild(), every = HOUR, fetchFn = (...a) => fetch(...a), now = () => Date.now() } = {}) {
-  if (!running) return () => {};
+export function watchForUpdates(onNewer, { running = pageBuild(), recheckAfter = DAY, fetchFn = (...a) => fetch(...a), now = () => Date.now() } = {}) {
   let last = 0;
-  let done = false;
+  let done = !running;
   const check = async () => {
     if (done) return;
     last = now();
@@ -37,10 +37,8 @@ export function watchForUpdates(onNewer, { running = pageBuild(), every = HOUR, 
       if (!done && isNewer(running, version)) { done = true; stop(); onNewer(version); }
     } catch { /* offline or the server is restarting: try again next time */ }
   };
-  const onReturn = () => { if (document.visibilityState === 'visible' && now() - last >= RECHECK_ON_RETURN) check(); };
-  const timer = setInterval(check, every);
-  document.addEventListener('visibilitychange', onReturn);
-  function stop() { clearInterval(timer); document.removeEventListener('visibilitychange', onReturn); }
-  check();
-  return stop;
+  const onReturn = () => { if (document.visibilityState === 'visible' && last && now() - last >= recheckAfter) check(); };
+  if (!done) document.addEventListener('visibilitychange', onReturn);
+  function stop() { document.removeEventListener('visibilitychange', onReturn); }
+  return { check, stop };
 }

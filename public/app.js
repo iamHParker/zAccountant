@@ -10,6 +10,8 @@ import { fillFromReceipt, filledText, droppedPictures, cardAccountFor } from '/r
 import { clockTime, clock12, hhmm, nextDay } from '/clock.js';
 import { payeeKey, payeeRuleText } from '/payee.js';
 import { watchForUpdates } from '/updateCheck.js';
+
+let updates = null; // the "Newer version available" watcher (public/updateCheck.js), started in mounted()
 import { projectChoices, projectLabel } from '/projectPick.js';
 import { similarProjects } from '/projectSimilar.js';
 
@@ -495,8 +497,8 @@ createApp({
       this.refreshItems();
     });
     startRecorder();
-    // Every hour (and back to this tab): has a newer build been deployed? Then the banner offers a reload.
-    watchForUpdates((build) => { this.newerBuild = build; });
+    // Newer build deployed? Checked each time you get past sign-in (enterApp), and on return to a tab left open a day.
+    updates = watchForUpdates((build) => { this.newerBuild = build; });
     onSignInNeeded = (next) => {
       if (this.auth.screen) return; // already on a sign-in screen
       if (this.message?.kind === 'bad') this.message = null;
@@ -534,6 +536,7 @@ createApp({
     },
     async enterApp() {
       this.auth.screen = null; this.auth.notice = '';
+      updates?.check(); // start-up, past security: the moment to say a newer version is out
       if (this.message?.kind === 'bad') this.message = null; // a red message from before signing in no longer applies
       this.companies = await api('GET', '/companies');
       this.companyId = this.companies[0]?.id ?? null;
