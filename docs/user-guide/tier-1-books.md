@@ -572,6 +572,12 @@ waiting from the road, invoices and bills. Press **Merge into …** and it all m
 - If both projects are on the same trip and part of that trip is already billed, the box says so and won't merge: open
   the trip, give one of them 0% (or void that invoice), then merge.
 
+**The next phase of a job: [+].** Press **[+]** at the end of a project's row (after edit, close, merge, delete) to
+start its next phase. The new-project form opens with the next letter on the number, so 1234 becomes **1234A**, and
+the next time **1234B** (pressing [+] on 1234A gives 1234B too). The name follows the number (1234A Smith Residence),
+and the customer and site address are copied. Change anything you like, then press **Add project**. A letter already
+used is skipped. On the Road page, open the project and press **➕ Next phase**.
+
 **"This looks like a project you already have."** When you add a project whose name has the same claim number
 (like OK007208-01) or whose site address has the same street as one already on the list, zAccountant shows it and asks
 first, at your desk and on the Road page. Press **Go back** to use the one you have, or **Add it anyway** (a second

@@ -1375,7 +1375,8 @@
         <div class="row"><h2>Projects</h2>
           <button v-if="can('invoices') || can('admin')" @click="ar.proj.show && !ar.proj.editId ? (ar.proj.show = false) : editProject(null)">+ New project</button></div>
         <p class="muted small">The same list your timesheets use for jobs. Name each project on its invoice, and on a bill line for a cost you pass on to the client.</p>
-        <form v-if="ar.proj.show" @submit.prevent="saveProject()" class="grid4">
+        <form v-if="ar.proj.show" @submit.prevent="saveProject()" class="grid4 proj-form">
+          <p class="span-all phase-note" v-if="ar.proj.form.phaseOf && !ar.proj.editId">Next phase of <strong>{{ ar.proj.form.phaseOf }}</strong>: same customer and site address. Change the number or name if you need to, then add it.</p>
           <label>Number <input v-model.trim="ar.proj.form.code" maxlength="30" placeholder="2601"></label>
           <label>Name <input v-model.trim="ar.proj.form.name" maxlength="80" required placeholder="2601 Smith Residence"></label>
           <label v-if="S.kind === 'invoice'">Customer (optional) <select v-model="ar.proj.form.customerId" @change="ar.proj.form.customerId === NEW_CONTACT && quickAddContact('proj')"><option value="">None</option>
@@ -1443,7 +1444,8 @@
                 <button class="link" @click="editProject(j)">edit</button>
                 <button class="link" @click="toggleProject(j)">{{ j.isActive ? 'close' : 'reopen' }}</button>
                 <button class="link" @click="startMergeProject(j)">merge</button>
-                <button class="link danger-link" @click="askDeleteProject(j)">delete</button></template></td>
+                <button class="link danger-link" @click="askDeleteProject(j)">delete</button>
+                <button class="link phase-link" v-if="canPhase(j)" @click="startPhase(j)" :title="'Add the next phase of ' + (j.code || j.name) + ' (' + (j.code || j.name) + 'A, B, C…)'" :aria-label="'Add next phase of ' + jobLabel(j)">[+]</button></template></td>
             </tr>
           </tbody>
         </table>

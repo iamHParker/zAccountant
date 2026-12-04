@@ -256,6 +256,11 @@ arapService.js); (5) delete the old project, or close it when void documents sti
 was re-saved). Refused when both projects share a trip with anything billed on it. Audit `merge` lists each document and
 its copy. Desk: Sales → Projects → merge (`startMergeProject`, `previewMerge`, `mergeProject`). Test:
 test/projectMerge.db.test.js (every account balance unchanged afterwards).
+Next phase [+] (Homer 2026-12-04; no migration, no new route): `public/projectPhase.js` (`phaseBase`, `nextPhase`) works out
+the next free lettered number from the base (1234 → 1234A → 1234B … Z, AA) and a name that isn't taken, copying the
+customer and site address. Desk: `canPhase` / `startPhase` fill the Projects form (`phaseOf` shows a note and skips the
+duplicate warning; it is not sent to the server). Road: `phaseProject` fills the project form from `takenNumbers` (its
+open projects plus those waiting on the phone). Test: test/projectPhase.unit.test.js.
 Duplicate warning: `public/projectSimilar.js` (`claimNumbers`, `streetKey`, `similarProjects`), shared by the desk's
 `saveProject` (the `.similar-box`, "Add it anyway") and the Road page's project form (a `confirm`); runs on the phone
 offline, so it is client-side only and never blocks a save. Road service worker cache bumped to v20.

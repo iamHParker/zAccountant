@@ -13,6 +13,7 @@ import { fillFromReceipt, filledText, droppedPictures, tripForDate, DAY_RUN } fr
 import { fileTakenAt } from '/photoDate.js';
 import { projectChoices, projectLabel as projectPickText } from '/projectPick.js';
 import { similarProjects } from '/projectSimilar.js';
+import { nextPhase } from '/projectPhase.js';
 import { watchForUpdates } from '/updateCheck.js';
 
 const KEY_STORE = 'zacc.roadKey';
@@ -529,7 +530,7 @@ createApp({
       const clash = this.numberClash;
       if (clash && !confirm(`Number ${code} is already used by ${clash.name}. ${f.serverId ? 'Save' : 'Add this project'} anyway?`)) return;
       // Same claim number or street as a project already on the list (Homer, 2026-11-23): ask, so time and costs stay together.
-      if (!f.serverId && !clash) {
+      if (!f.serverId && !clash && !f.phaseOf) {
         const hits = similarProjects(list, { name, code, address: f.address });
         if (hits.length && !confirm(`This looks like a project you already have:\n${hits.slice(0, 3).map((h) => `${projectPickText(h.job)} (${h.why})`).join('\n')}\n\nAdd a new project anyway?`)) return;
       }
@@ -599,6 +600,18 @@ createApp({
     editProject(p) {
       this.closeForms();
       this.projectForm = { serverId: p.id, code: p.code ?? '', name: p.name, customerId: p.customerId ?? '', customerName: '', address: p.address ?? '' };
+      window.scrollTo({ top: 0 });
+    },
+    /**
+     * "➕ Next phase" (Homer, 2026-12-04): the new project form with the next letter on the number (1234 → 1234A →
+     * 1234B), the customer and site address copied (public/projectPhase.js). Numbers waiting on this phone count too.
+     */
+    canPhase(p) { return !!(p.code || leadingNumber(p.name)); },
+    phaseProject(p) {
+      const next = nextPhase(p, this.takenNumbers);
+      if (!next) return;
+      this.closeForms();
+      this.projectForm = { ...next, customerName: '', phaseOf: p.code && !p.name.startsWith(p.code) ? `${p.code} · ${p.name}` : p.name };
       window.scrollTo({ top: 0 });
     },
     customerOf(p) { return p?.customerId ? this.summary?.customers?.find((c) => c.id === p.customerId) ?? null : null; },

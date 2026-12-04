@@ -211,12 +211,14 @@
           </div>
           <div class="row wrap road-actions edit-row" v-if="canAddProjects && openProject.id">
             <button @click="editProject(openProject)">✏️ Edit project</button>
+            <button v-if="canPhase(openProject)" @click="phaseProject(openProject)">➕ Next phase</button>
             <button v-if="summary?.canAddCustomers && customerOf(openProject)" @click="editCustomer(openProject)">✏️ Edit customer</button>
           </div>
           <p class="muted small" v-if="!openProject.id">Time can go on it once it is added (it needs signal).</p>
         </section>
         <section class="card" v-if="projectForm">
           <h2>{{ projectForm.editId || projectForm.serverId ? 'Change this project' : 'New project' }}</h2>
+          <p class="muted small" v-if="projectForm.phaseOf && !projectForm.serverId">Next phase of <strong>{{ projectForm.phaseOf }}</strong>: same customer and site address. Change the number or name if you need to.</p>
           <form @submit.prevent="saveProject">
             <div class="grid-num">
               <label>Number <input v-model.trim="projectForm.code" maxlength="30" placeholder="2610" autocapitalize="characters" autocomplete="off"></label>
@@ -307,6 +309,7 @@
                 </div>
                 <div class="row wrap road-actions edit-row" v-if="canAddProjects && p.id">
                   <button @click="editProject(p)">✏️ Edit project</button>
+                  <button v-if="canPhase(p)" @click="phaseProject(p)">➕ Next phase</button>
                   <button v-if="summary?.canAddCustomers && customerOf(p)" @click="editCustomer(p)">✏️ Edit customer</button>
                 </div>
               </div>

@@ -14,6 +14,7 @@ import { watchForUpdates } from '/updateCheck.js';
 let updates = null; // the "Newer version available" watcher (public/updateCheck.js), started in mounted()
 import { projectChoices, projectLabel } from '/projectPick.js';
 import { similarProjects } from '/projectSimilar.js';
+import { nextPhase, leadingNumber } from '/projectPhase.js';
 
 // Today's date on this computer's own calendar (Central time for Homer), as YYYY-MM-DD. toISOString() alone gives the
 // date in London (UTC), which is already tomorrow after 6 PM Central (Homer, 2026-11-15). Same rule as road.js.
@@ -1787,10 +1788,20 @@ createApp({
       this.ar.proj.editId = j?.id ?? null; this.ar.proj.show = true; this.ar.proj.similar = null;
       this.ar.proj.form = j ? { name: j.name, code: j.code ?? '', customerId: j.customerId ?? '', address: j.address ?? '' } : blankProject();
     },
+    // [+] next phase (Homer, 2026-12-04): a new project with the next letter, 1234 → 1234A → 1234B, the customer and site
+    // address copied (public/projectPhase.js). It opens in the project form, so the number and name can still be changed.
+    canPhase(j) { return !!(j.code || leadingNumber(j.name)); },
+    startPhase(j) {
+      const next = nextPhase(j, this.ar.jobs);
+      if (!next) return;
+      Object.assign(this.ar.proj, { editId: null, show: true, similar: null, del: null, merge: null, form: { ...next, phaseOf: this.jobLabel(j) } });
+      this.$nextTick(() => document.querySelector('.proj-form')?.scrollIntoView({ block: 'center' }));
+    },
     async saveProject(anyway = false) {
-      const p = this.ar.proj; const f = { ...p.form, customerId: p.form.customerId || null };
+      const p = this.ar.proj; const { phaseOf, ...form } = p.form; const f = { ...form, customerId: form.customerId || null };
       // A new project that looks like one already on the list (same claim number or street): ask first (public/projectSimilar.js).
-      if (!p.editId && !anyway) {
+      // A next phase shares the street on purpose, so it isn't asked about.
+      if (!p.editId && !anyway && !phaseOf) {
         const hits = similarProjects(this.ar.jobs, f);
         if (hits.length) { p.similar = hits; return; }
       }

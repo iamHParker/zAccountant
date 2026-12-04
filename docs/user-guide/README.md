@@ -62,6 +62,7 @@ Find the task, follow the link.
 - [add projects, many at once from folder names](tier-1-books.md#projects)
 - [delete a project made by mistake (and move what uses it to the right project)](tier-1-books.md#projects)
 - [merge two projects that are really one job (time, trips, invoices and bills all move)](tier-1-books.md#projects)
+- [start the next phase of a project (1234 → 1234A → 1234B) with [+]](tier-1-books.md#projects)
 - [see why zAccountant says "this looks like a project you already have"](tier-1-books.md#projects)
 - [track a trip's costs, mileage and travel time, shared by projects](tier-1-books.md#trips)
 - [bill a meals per diem (days × daily rate), on an invoice or on a trip](tier-1-books.md#trips)
