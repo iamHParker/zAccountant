@@ -40,6 +40,8 @@ that aren't obvious from the code. Read the entry for a feature before changing 
 - Merge projects (Homer 2026-11-23): Sales → Projects → merge → `mergeProjects` (projectService.js). Invoices/bills are
   re-saved as void + corrected copy (never updated); the old project is closed, not deleted, once any void document
   names it. Duplicate warning before adding a project: `public/projectSimilar.js` (claim number or street), desk + Road.
+- Next phase [+] (Homer 2026-12-04): desk row action after delete, Road "➕ Next phase". `public/projectPhase.js` gives
+  1234 → 1234A → 1234B (next free letter, from the base number); copies customer + address; skips the duplicate warning.
 - Receipt reading (`src/services/receiptReader.js`, `public/receipt.js`): photo → Claude → vendor/total/date fill empty
   cost boxes, saves nothing. Off until Homer sets `ANTHROPIC_API_KEY` (runbook step 12). Never log the picture.
   Card + trip (2026-11-26): reads the card's last four (`data.card` on Road costs/purchases); desk matches the account
