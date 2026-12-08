@@ -399,7 +399,7 @@ createApp({
       ],
       ar: { panel: 'docs', view: 'open', docs: [], docSort: { invoice: docSort('invoice'), bill: docSort('bill') }, contacts: [], payments: [], aging: null, agingAsOf: today(), detail: null, details: null,
         pdfOver: false, pdfBusy: false, roadChecks: [], docSearch: '', roadAllAcct: '', roadAllBusy: false, roadBuys: [], buys: [], buyView: 'recent', buyAcct: {}, buyCard: {}, buyBusy: false, plans: [], planStatement: null, late: null, lateAsOf: today(), showContact: false, contactPopup: false, contact: blankContact(), showDoc: false, doc: blankDoc(), showPay: false, pay: blankPay(), photoView: null,
-        jobs: [], proj: { form: blankProject(), editId: null, show: false, popup: false, sort: projectSort(), paste: '', pasteCustomer: '', makeCustomers: true, preview: null, del: null, merge: null, similar: null }, pull: null },
+        jobs: [], proj: { form: blankProject(), editId: null, show: false, popup: false, sort: projectSort(), paste: '', pasteCustomer: '', makeCustomers: true, preview: null, del: null, merge: null, similar: null }, pull: null, pullWaiting: 0 },
       // Trips: list, the open trip, and its forms (a cost with receipt photos, travel time).
       trip: { list: [], cur: null, form: null, editing: false, booking: null, cost: null, editCostId: null, travel: null, photoView: null, viewRow: null, shares: {}, shareTouched: {}, shareSig: '', find: { q: '', pick: {}, newJob: null, customers: [] } },
       road: { items: [], dismissed: [], keys: [], keyName: '', made: null, expenseId: '', paidFromId: '', tripFor: {}, cardFor: {}, busy: false, fix: null },
@@ -409,6 +409,7 @@ createApp({
     };
   },
   computed: {
+    pullSigNow() { return this.pullSig(); },
     S() { return SIDES[this.tab] ?? SIDES.sales; },
     // "Part of" names already used, offered when typing one (DWH for DWH - SATX, DWH - AUS).
     contactGroups() { return [...new Set(this.ar.contacts.map((c) => c.groupName).filter(Boolean))].sort(); },
@@ -483,6 +484,9 @@ createApp({
       if (t === 'accounts') this.loadImports();
       if (t === 'time') this.loadTime(true);
     },
+    // The Pull button turns red when unbilled time or costs wait for this project or customer.
+    pullSigNow() { if (this.ar.showDoc) this.checkPullWaiting(); },
+    'ar.showDoc'(open) { if (open) this.checkPullWaiting(); },
     'quick.kind'() {
       this.quick.other = '';
       if (!this.quickBanks.some((a) => a.id === this.quick.bank)) this.quick.bank = this.bankAccounts[0]?.id ?? '';
@@ -2552,15 +2556,37 @@ createApp({
       if (pl.to) q.set('to', pl.to);
       const r = await this.run(() => api('GET', `${this.arBase()}/unbilled?${q}`));
       if (!r) return;
-      // Anything already on this form (pulled earlier, or kept from the invoice being edited) is left out.
-      // A trip's time or cost is keyed with its project too (each project bills its own share).
-      const onForm = new Set(d.lines.flatMap((l) => [l.timeEntryId && `t${l.timeEntryId}${l.jobId || ''}`, l.billedLineId && `c${l.billedLineId}`,
-        l.tripCostId && `p${l.tripCostId}${l.jobId}`]).filter(Boolean));
-      pl.time = r.time.filter((x) => !onForm.has(this.pullKey('t', x))); pl.costs = r.costs.filter((x) => !onForm.has(`c${x.id}`));
-      pl.tripCosts = r.tripCosts.filter((x) => !onForm.has(this.pullKey('p', x)));
+      Object.assign(pl, this.notOnForm(r));
       pl.pick = Object.fromEntries([...pl.time.map((x) => [this.pullKey('t', x), true]), ...pl.costs.map((x) => [`c${x.id}`, true]),
         ...pl.tripCosts.map((x) => [this.pullKey('p', x), true])]);
       pl.loaded = true;
+    },
+    /** Leaves out anything already on this form (pulled earlier, or kept from the invoice being edited).
+     *  A trip's time or cost is keyed with its project too (each project bills its own share). */
+    notOnForm(r) {
+      const onForm = new Set(this.ar.doc.lines.flatMap((l) => [l.timeEntryId && `t${l.timeEntryId}${l.jobId || ''}`, l.billedLineId && `c${l.billedLineId}`,
+        l.tripCostId && `p${l.tripCostId}${l.jobId}`]).filter(Boolean));
+      return { time: r.time.filter((x) => !onForm.has(this.pullKey('t', x))), costs: r.costs.filter((x) => !onForm.has(`c${x.id}`)),
+        tripCosts: r.tripCosts.filter((x) => !onForm.has(this.pullKey('p', x))) };
+    },
+    /** How many unbilled hours and costs wait for the chosen project (or customer), so the Pull button can turn red
+     *  (Homer, 2026-12-07: red when there is something to pull, grey when there is not). Quiet: no flash on failure. */
+    async checkPullWaiting() {
+      const d = this.ar.doc;
+      const sig = this.pullSig();
+      if (!sig || this.S?.kind !== 'invoice') { this.ar.pullWaiting = 0; return; }
+      const q = new URLSearchParams(d.jobId ? { jobId: d.jobId } : { customerId: d.contactId });
+      let r;
+      try { r = await api('GET', `${this.arBase()}/unbilled?${q}`); } catch { this.ar.pullWaiting = 0; return; }
+      if (sig !== this.pullSig()) return; // the customer or project changed while we asked
+      const left = this.notOnForm(r);
+      this.ar.pullWaiting = left.time.length + left.costs.length + left.tripCosts.length;
+    },
+    /** What the Pull button's colour depends on: the project or customer, and the pulled lines already on the form. */
+    pullSig() {
+      const d = this.ar.doc;
+      if (!d || (!d.jobId && !d.contactId) || d.jobId === NEW_CONTACT || d.contactId === NEW_CONTACT) return '';
+      return [d.jobId, d.contactId, ...d.lines.map((l) => `${l.timeEntryId || ''}${l.billedLineId || ''}${l.tripCostId || ''}${l.jobId || ''}`)].join('|');
     },
     pullKey(kind, x) { return kind === 't' ? `t${x.id}${x.lineJobId || ''}` : `p${x.id}${x.jobId}`; },
     pullCount() { return Object.values(this.ar.pull?.pick ?? {}).filter(Boolean).length; },
