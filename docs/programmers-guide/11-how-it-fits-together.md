@@ -69,7 +69,9 @@ Follow Homer's typical engineering job, and watch which tables each step touches
    `trip_id`.
 4. **A bill passed on.** A vendor's bill (a `documents` row, `kind = 'bill'`) for equipment rental can mark a line
    "bill to client" with the project (`document_lines.job_id`, `billable`). Posting: Dr expense, Cr Accounts Payable.
-5. **The invoice.** New invoice → *Pull in unbilled time and costs* asks `GET …/unbilled` for everything billable on
+5. **The invoice.** As soon as a customer or project is chosen, the form quietly asks the same `GET …/unbilled` and
+   colours the button red (with a count) when anything waits, grey when nothing does (`checkPullWaiting` in `app.js`).
+   *Pull in unbilled time and costs* asks `GET …/unbilled` for everything billable on
    the project not yet on a posted invoice: time (hours × rate), passed-on bill lines, trip costs and trip time at the
    project's share. Each invoice line remembers its source (`time_entry_id`, `billed_line_id` or `trip_cost_id`), and the
    trigger `zacc_bill_once` makes sure each source is billed only once per project. Saving posts Dr Accounts

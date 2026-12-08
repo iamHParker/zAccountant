@@ -485,3 +485,7 @@ button.link.phase-link { font-weight: 700; }
 .photo-overlay-bar { display: flex; gap: 16px; align-items: center; width: 100%; max-width: 1200px; }
 .photo-overlay-bar a { color: #fff; }
 .photo-overlay img { max-width: 100%; max-height: calc(100vh - 80px); object-fit: contain; border-radius: 6px; background: #fff; cursor: zoom-out; }
+/* Invoice form's "Pull in unbilled time and costs" (Homer, 2026-12-07): red when unbilled hours or costs wait to be pulled
+   in for this project or customer, grey when there is nothing to pull. */
+button.pull-ready { background: var(--bad); border-color: var(--bad); color: var(--card); font-weight: 600; }
+button.pull-none { color: var(--muted); }
