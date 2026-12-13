@@ -372,9 +372,10 @@ while you travel, even with no signal, without signing in to your books on the p
    bookings (nothing to choose; they go on the trip, not in the books), costs and travel time. **Dismiss** anything that shouldn't go in the books. On the phone each item then says
    *In the books*; **Clear items already in the books** tidies the list.
 
-**The buttons.** The Road page opens on seven coloured buttons, one for each job: **Check in** (green, a
-check you received), **Trip now** (orange, costs and receipts on the trip you are on), **Future trip** (blue, plan a
-trip ahead; trips coming up are listed there), **Time** (purple, your day in blocks: travel, site and office), **Equipment** (teal) and
+**The buttons.** The Road page opens on seven coloured buttons, one for each job: **Payment** (green, a
+check you received), **Trip** (orange: choose a trip for its costs and receipts, or start one with **+ New trip**, or
+**+ Plan trip** for one ahead; trips coming up are at the top of the trip list), **Costs** (blue, a shortcut straight to a new cost or receipt dated
+today: its date puts it on the trip that covers that day, or on a new day run), **Time** (purple, your day in blocks: travel, site and office), **Equipment** (teal) and
 **Supplies** (amber) for things you buy that aren't on a trip, and **Projects** (raspberry) to look a project up or add one. Each button opens its own
 screen; **‹ Home** at the top, or the phone's own Back, returns to the buttons.
 
@@ -471,7 +472,7 @@ cost's **Card** is then set to the card account that has those digits. Tell each
 from either still land on the same account. (An account with no card numbers is matched by digits in its name, like
 "Mastercard 7413".) If no account has the digits, or two do, you choose the card yourself, and a note says so. On a restaurant receipt the amount is what went on the card, tip included ($37.71 + $9.43 tip = $47.14).
 
-On **Trip now**, **📷 A receipt** works before you choose a trip: the receipt's date picks the trip whose days cover
+On **Trip**, **📷 A receipt** works before you choose a trip: the receipt's date picks the trip whose days cover
 it. If no trip covers that day, the cost goes on a new **day run**, a one-day trip (no overnight stay) named like
 "Day run 05/06/2026 · Shell". Every box, the trip included, can be changed before you press **Save**.
 

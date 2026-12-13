@@ -86,9 +86,9 @@ const lastDayRate = () => getLocal('zacc.dayRate') ?? '';
 const money = (c) => (c == null ? '' : `$${(c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`);
 // The screens behind the four home buttons: title and icon colour (classes in styles.css, .road-icon.c-*).
 const SCREENS = {
-  check: { title: 'Check in', color: 'c-check' },
-  trip: { title: 'Trip now', color: 'c-trip' },
-  plan: { title: 'Future trip', color: 'c-plan' },
+  check: { title: 'Payment', color: 'c-check' },
+  trip: { title: 'Trip', color: 'c-trip' },
+  costs: { title: 'Costs', color: 'c-cost' },
   time: { title: 'Time', color: 'c-time' },
   equipment: { title: 'Equipment', color: 'c-equip' },
   supplies: { title: 'Supplies', color: 'c-supply' },
@@ -140,6 +140,8 @@ createApp({
     /** Equipment or supplies on this phone for the screen showing (newest first). */
     buyItems() { return this.items.filter((i) => i.kind === 'purchase' && i.data.category === this.screen).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 20); },
     buysWaiting() { return (cat) => this.items.filter((i) => i.kind === 'purchase' && i.data.category === cat && !['accepted', 'dismissed'].includes(i.status)).length; },
+    /** Costs on this phone, newest first (the Costs screen). */
+    phoneCosts() { return this.items.filter((i) => i.kind === 'cost').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 20); },
     checksWaiting() { return this.items.filter((i) => i.kind === 'check' && !['accepted', 'dismissed'].includes(i.status)).length; },
     tripName() {
       const ref = this.tripRef;
@@ -149,7 +151,7 @@ createApp({
     },
     /** Trips that start after today, from this phone and from zAccountant, soonest first. */
     upcomingTrips() { return this.tripChoices.ahead; },
-    /** The Time screen lists only travel time; Trip now lists everything on the trip. */
+    /** The Time screen lists only travel time; Trip lists everything on the trip. */
     shownTripItems() { return this.tripEntries; },
     /** The day's blocks on this phone, in time order (blocks typed as hours only go last). */
     dayBlocks() {
@@ -362,6 +364,15 @@ createApp({
       if (history.state?.road) history.go(-steps); else this.screen = 'home';
     },
     goTime() { this.go('time'); },
+    /** The name of the trip a cost is on: "on Dallas, Oct 4-6". */
+    tripLabel(ref) {
+      const name = ref?.clientId ? this.localTrips.find((t) => t.clientId === ref.clientId)?.data.name ?? this.serverTripFor(ref.clientId)?.name
+        : (this.summary?.trips ?? []).find((t) => t.id === ref?.id)?.name;
+      return name ? `on ${name}` : '';
+    },
+    /** Costs (Homer, 2026-12-13): straight to a cost dated today, on the trip that day falls in (or a new day run). */
+    goCosts() { this.go('costs'); this.newDatedCost(); },
+    newDatedCost() { this.newCost(); this.tripByDate(this.costForm); },
     openTrip(key) { this.tripKey = key; this.go('trip'); },
     closeForms() { this.tripForm = null; this.costForm = null; this.timeForm = null; this.checkForm = null; this.bookingForm = null; this.buyForm = null; this.blockForm = null; this.projectForm = null; this.customerForm = null; this.openProjectKey = ''; this.projectReturn = null; },
     toggleHide() { this.hide = !this.hide; setLocal('zacc.roadHide', this.hide ? null : 'show'); },
@@ -430,7 +441,6 @@ createApp({
       if (!item) return;
       this.tripForm = null;
       if (!f.editId) this.tripKey = `c:${item.clientId}`;
-      if (!f.editId && this.screen === 'plan') this.go('trip'); // a planned trip: on to Trip now, where its bookings go
       this.flash(f.editId ? 'Change saved.' : f.planning || f.startDate > today() ? 'Trip saved on this phone. Now add its bookings: + Booking.' : 'Trip saved on this phone.');
     },
     // A new cost or day of travel starts on today's date (it used to copy the last item's date, which was easy to miss:

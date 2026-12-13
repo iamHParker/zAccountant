@@ -23,6 +23,8 @@ that aren't obvious from the code. Read the entry for a feature before changing 
 - Road page `/road` (migration 026, `src/services/roadService.js`, `public/road.*`): phone key (Bearer, hash only,
   90 days) → inbox `road_items`; Trips → From the road accepts into the books. Offline via IndexedDB + service worker.
   Dismiss is undoable (Homer 2026-11-16): `?status=dismissed` + `POST …/restore` → back to pending; folded card per inbox.
+  Home buttons (Homer 2026-12-13): Payment (was Check in), Trip (Trip now + Future trip merged: + New trip / + Plan trip),
+  Costs (shortcut to the cost form dated today; `tripByDate` picks the trip or a day run), Time, Equipment, Supplies, Projects.
 - Road purchases (migration 041, `src/services/purchaseService.js`): Road page Equipment / Supplies buttons → road item
   `purchase` (no trip; equipment has a serial number) → Bills → "Bought on the road" accepts it to 1500 Equipment / 6200
   Office Supplies (or another account) and posts its own entry; Void reverses. Equipment list = posted equipment purchases.

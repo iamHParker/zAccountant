@@ -349,7 +349,7 @@ button.wide { width: 100%; margin-top: 8px; }
 .road-icon.sm { width: 22px; height: 22px; border-radius: 6px; margin: 0 8px 0 0; display: inline-block; vertical-align: -3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
 .road-icon.c-check { background: #2e9d57; }
 .road-icon.c-trip { background: #e0602b; }
-.road-icon.c-plan { background: #2f7fd6; }
+.road-icon.c-cost { background: #2f7fd6; } /* Costs: the blue the old Future trip button had */
 .road-icon.c-time { background: #7c4ddb; }
 .road-icon.c-equip { background: #14a3a3; }
 .road-icon.c-supply { background: #e8a317; }
