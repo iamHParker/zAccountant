@@ -29,6 +29,8 @@ Find the task, follow the link.
 - [start a company, or join someone else's](tier-0-everyone.md#2-your-company)
 - [sign in with Face ID, Touch ID or Windows Hello (passkeys)](tier-0-everyone.md#6-keeping-your-account-safe)
 - [change my name or password](tier-0-everyone.md#6-keeping-your-account-safe)
+- [get back in after forgetting my password](tier-0-everyone.md#1-creating-your-account)
+- [give someone a temporary password](tier-4-staff.md#1-admin-dashboard-plans-and-billing)
 - [bring in my books from QuickBooks or Excel](tier-1-books.md#9-accounts-and-importing-your-books)
 - [arrange the Home page cards, see the Statistics](tier-1-books.md#home-cards-and-statistics)
 - [make the screen bigger (zoom) or full screen](tier-1-books.md#zoom-bottom-of-the-screen)

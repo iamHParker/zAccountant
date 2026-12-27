@@ -15,6 +15,13 @@ activity, and plan. It never shows an amount from anyone's books.
 - **change** a company's plan: choose the plan and add-ons, and give a reason. The reason goes in the change log.
   The company's screens and the server switch the features on or off at once.
 - **Plan changes** lists every change: who made it, when, from what, to what, and why.
+- **Forgot their password:** type the email they sign in with and a reason, then press **Make a temporary
+  password**. It shows once (**Copy** puts it on the clipboard); send it to them yourself, by text or phone. Their
+  sign-ins end at once and a lockout is lifted. At their next sign-in they enter it and their 6-digit code, then must
+  choose their own password before anything else opens. Tick **They also lost the phone…** to reset two-step
+  sign-in too; they then set it up again first. The log under it lists every reset (who, when, why), never the
+  password. You can't reset your own password here (use Settings → Your sign-in), and only a developer can reset a
+  developer's. Company owners can't do this: one person may belong to several companies.
 - During the beta, testers stay on Beta tester at no charge. Payments are handled by hand until Stripe goes in
   (December 2026).
 

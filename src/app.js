@@ -201,7 +201,7 @@ export function createApp(pool, { log } = {}) {
   authApi.get('/me', async (req, res) => {
     const s = await session(req);
     if (!s) return res.status(401).json({ error: 'Not signed in' });
-    const next = s.session.mfa_passed ? null : (s.user.mfaEnabled ? 'mfa_verify' : 'mfa_setup');
+    const next = s.session.mfa_passed ? (s.user.mustChangePassword ? 'change_password' : null) : (s.user.mfaEnabled ? 'mfa_verify' : 'mfa_setup');
     res.json({ user: { ...s.user, platformRole: platformRole(s.user.email) }, next, version: appVersion() });
   });
   authApi.post('/mfa/setup', async (req, res) => {
@@ -231,13 +231,18 @@ export function createApp(pool, { log } = {}) {
     res.json(await auth.changePassword(pool, s.user.id, s.session.token_hash,
       { currentPassword: req.body?.currentPassword, newPassword: req.body?.newPassword, code: req.body?.code }));
   });
+  // After an admin's temporary password (migration 046): choose your own before anything else opens.
+  authApi.post('/password/new', async (req, res) => {
+    const s = await fullSession(req);
+    res.json(await auth.replaceTemporaryPassword(pool, s.user.id, s.session.token_hash, { newPassword: req.body?.newPassword }));
+  });
   // Passkeys (Face ID, Touch ID, Windows Hello). The site's name for them is its host name; the browser checks it.
   const relyingParty = (req) => ({ rpId: (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, ''), origin: `${req.protocol}://${(req.headers.host ?? '').toLowerCase()}` });
   authApi.post('/passkey/options', async (req, res) => res.json(await auth.passkeyLoginOptions(pool, relyingParty(req))));
   authApi.post('/passkey/login', async (req, res) => {
     const r = await auth.passkeyLogin(pool, { credential: req.body?.credential }, relyingParty(req));
     setSessionCookie(res, r.token);
-    res.json({ user: { ...r.user, platformRole: platformRole(r.user.email) }, next: null, version: appVersion() });
+    res.json({ user: { ...r.user, platformRole: platformRole(r.user.email) }, next: r.user.mustChangePassword ? 'change_password' : null, version: appVersion() });
   });
   authApi.get('/passkeys', async (req, res) => res.json(await auth.listPasskeys(pool, (await fullSession(req)).user.id)));
   authApi.post('/passkeys/options', async (req, res) => {
@@ -300,6 +305,7 @@ export function createApp(pool, { log } = {}) {
     const s = await session(req);
     if (!s) return res.status(401).json({ error: 'Please sign in' });
     if (!s.session.mfa_passed) return res.status(401).json({ error: 'Enter your two-factor code to continue', next: s.user.mfaEnabled ? 'mfa_verify' : 'mfa_setup' });
+    if (s.user.mustChangePassword) return res.status(401).json({ error: 'Choose a new password to continue', next: 'change_password' });
     req.user = { ...s.user, platformRole: platformRole(s.user.email) };
     next();
   });
@@ -406,6 +412,13 @@ export function createApp(pool, { log } = {}) {
   };
   api.get('/admin/companies', admin(({ db }) => plans.listCompanies(db)));
   api.get('/admin/plan-changes', admin(({ db }) => plans.listPlanChanges(db)));
+  // Forgotten passwords, until zAccountant can email a reset link: a temporary password, shown once (migration 046).
+  api.get('/admin/password-resets', admin(({ db }) => auth.listPasswordResets(db)));
+  api.post('/admin/password-resets', admin(async ({ db, req }) => {
+    const r = await auth.adminResetPassword(db, req.body ?? {}, { actorEmail: req.user.email, actorRole: req.user.platformRole, platformRoleOf: platformRole });
+    log?.(JSON.stringify({ level: 'info', msg: 'temporary password set', reqId: req.id, by: req.user.id, twoStepReset: r.twoStepReset }));
+    return r;
+  }));
   api.put('/admin/companies/:targetId/plan', admin(({ db, req }) => plans.setCompanyPlan(db, req.params.targetId, req.body ?? {}, { actor: req.user.email })));
 
   // Companies
