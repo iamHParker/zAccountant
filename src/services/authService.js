@@ -22,7 +22,7 @@ const LOCK_MINUTES = 15;
 
 const normEmail = (e) => (typeof e === 'string' ? e.trim().toLowerCase() : '');
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
-const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, mfaEnabled: u.totp_enabled });
+const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, mfaEnabled: u.totp_enabled, mustChangePassword: Boolean(u.must_change_password) });
 
 async function newSession(db, userId, mfaPassed) {
   const token = randomToken(32);
@@ -71,12 +71,12 @@ export async function login(db, { email, password }) {
 export async function getSession(db, token) {
   if (typeof token !== 'string' || token.length < 20 || token.length > 100) return null;
   const { rows: [s] } = await db.query(
-    `SELECT s.*, u.email, u.name, u.totp_enabled FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT s.*, u.email, u.name, u.totp_enabled, u.must_change_password FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.expires_at > now() AND s.last_seen_at > now() - interval '${IDLE_MINUTES} minutes'`,
     [sha256(token)]);
   if (!s) return null;
   await db.query('UPDATE sessions SET last_seen_at = now() WHERE token_hash = $1', [s.token_hash]);
-  return { session: s, user: { id: s.user_id, email: s.email, name: s.name, mfaEnabled: s.totp_enabled } };
+  return { session: s, user: { id: s.user_id, email: s.email, name: s.name, mfaEnabled: s.totp_enabled, mustChangePassword: s.must_change_password } };
 }
 
 export async function logout(db, token) {
@@ -97,9 +97,77 @@ export async function changePassword(db, userId, tokenHash, { currentPassword, n
   if (problems.length) throw new LedgerError('New password is not valid', problems);
   if (newPassword === currentPassword) throw new LedgerError('New password is not valid', ['choose a password different from the current one']);
   await checkSecondFactor(db, userId, { code });
-  await db.query('UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL WHERE id = $1', [userId, await hashPassword(newPassword)]);
+  await db.query('UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL, must_change_password = false WHERE id = $1', [userId, await hashPassword(newPassword)]);
   const { rowCount } = await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, tokenHash]);
   return { ok: true, otherSessionsEnded: rowCount };
+}
+
+/**
+ * Choose your own password after an admin gave you a temporary one (migration 046). Only while the account is marked
+ * "must change"; the person has just signed in with the temporary password and their second step, so neither is asked
+ * again. Every other session of theirs is signed out.
+ */
+export async function replaceTemporaryPassword(db, userId, tokenHash, { newPassword }) {
+  const { rows: [u] } = await db.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [userId]);
+  if (!u.must_change_password) throw new AuthError('Your password is not a temporary one. Change it in Settings → Your sign-in.', 400);
+  const problems = passwordProblems(newPassword, u.email);
+  if (problems.length) throw new LedgerError('New password is not valid', problems);
+  if (await verifyPassword(newPassword, u.password_hash)) throw new LedgerError('New password is not valid', ['choose a password different from the temporary one']);
+  await db.query('UPDATE users SET password_hash = $2, must_change_password = false, failed_logins = 0, locked_until = NULL WHERE id = $1',
+    [userId, await hashPassword(newPassword)]);
+  await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, tokenHash]);
+  return { ok: true };
+}
+
+// A temporary password: 4 groups of 4 from an alphabet without look-alikes (no 0/O, 1/l/I), easy to read over the
+// phone. 16 characters from 31 gives about 79 bits, and it is good only until the first sign-in.
+const TEMP_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+export function temporaryPassword() {
+  const bytes = randomBytesFor(16);
+  const chars = Array.from(bytes, (b) => TEMP_ALPHABET[b % TEMP_ALPHABET.length]).join('');
+  return chars.match(/.{4}/g).join('-');
+}
+function randomBytesFor(n) {
+  // Rejection sampling so every letter is equally likely (256 is not a multiple of 31).
+  const out = [];
+  const limit = 256 - (256 % TEMP_ALPHABET.length);
+  while (out.length < n) for (const b of Buffer.from(randomToken(n * 2), 'base64url')) if (b < limit && out.length < n) out.push(b);
+  return out;
+}
+
+/**
+ * Admin dashboard (platform admins and developers only; the route checks): give someone a temporary password because
+ * they forgot theirs and zAccountant can't email a reset link yet. Their sessions end, a lockout is lifted, and they
+ * must choose a new password at their next sign-in. With twoStep, their authenticator is also forgotten (a lost
+ * phone): they set up two-step sign-in again after the password. Nobody resets their own password here, and an admin
+ * can't reset a developer's. Logged in password_resets; the temporary password itself is never stored or logged.
+ */
+export async function adminResetPassword(db, { email, reason, twoStep = false }, { actorEmail, actorRole, platformRoleOf }) {
+  const e = normEmail(email);
+  const why = typeof reason === 'string' ? reason.trim() : '';
+  const errors = [];
+  if (!EMAIL.test(e)) errors.push('enter the email they sign in with');
+  if (!why || why.length > 500) errors.push('give a reason (up to 500 characters)');
+  if (errors.length) throw new LedgerError('Password reset is not valid', errors);
+  if (e === normEmail(actorEmail)) throw new LedgerError('Change your own password in Settings → Your sign-in.');
+  const { rows: [u] } = await db.query('SELECT id, email, name FROM users WHERE email = $1 FOR UPDATE', [e]);
+  if (!u) throw new LedgerError('No zAccountant account has that email. They can press Create an account on the sign-in page.');
+  if (platformRoleOf(u.email) === 'developer' && actorRole !== 'developer') throw new LedgerError("Only a developer can reset a developer's password.");
+  const temp = temporaryPassword();
+  await db.query(
+    `UPDATE users SET password_hash = $2, must_change_password = true, failed_logins = 0, locked_until = NULL
+       ${twoStep ? ", totp_enabled = false, totp_secret_enc = NULL, totp_last_counter = NULL, recovery_codes = '{}'" : ''}
+     WHERE id = $1`, [u.id, await hashPassword(temp)]);
+  await db.query('DELETE FROM sessions WHERE user_id = $1', [u.id]);
+  await db.query('INSERT INTO password_resets (user_id, user_email, reason, two_step_reset, reset_by) VALUES ($1,$2,$3,$4,$5)',
+    [u.id, u.email, why, Boolean(twoStep), actorEmail]);
+  return { email: u.email, name: u.name, temporaryPassword: temp, twoStepReset: Boolean(twoStep) };
+}
+
+/** The Admin dashboard's list of recent password resets. */
+export async function listPasswordResets(db) {
+  const { rows } = await db.query('SELECT user_email, reason, two_step_reset, reset_by, reset_at FROM password_resets ORDER BY reset_at DESC LIMIT 50');
+  return rows.map((r) => ({ email: r.user_email, reason: r.reason, twoStep: r.two_step_reset, by: r.reset_by, at: r.reset_at }));
 }
 
 /**
@@ -267,7 +335,7 @@ export async function passkeyLogin(db, { credential }, rp) {
   const challenge = await takeChallenge(db, credential, 'login');
   const id = typeof credential?.id === 'string' ? credential.id : '';
   const { rows: [k] } = await db.query(
-    `SELECT k.*, u.email, u.name AS user_name, u.totp_enabled, u.locked_until FROM passkeys k JOIN users u ON u.id = k.user_id
+    `SELECT k.*, u.email, u.name AS user_name, u.totp_enabled, u.must_change_password, u.locked_until FROM passkeys k JOIN users u ON u.id = k.user_id
       WHERE k.credential_id = $1`, [id]);
   if (!k) throw new AuthError('That passkey is not saved in zAccountant. Sign in with your password, then add it in Settings.');
   const handle = credential?.response?.userHandle;
@@ -283,7 +351,7 @@ export async function passkeyLogin(db, { credential }, rp) {
   await db.query('UPDATE passkeys SET sign_count = $2, last_used_at = now() WHERE id = $1', [k.id, r.signCount]);
   await db.query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [k.user_id]);
   return {
-    user: { id: k.user_id, email: k.email, name: k.user_name, mfaEnabled: k.totp_enabled },
+    user: { id: k.user_id, email: k.email, name: k.user_name, mfaEnabled: k.totp_enabled, mustChangePassword: k.must_change_password },
     token: await newSession(db, k.user_id, true),
   };
 }

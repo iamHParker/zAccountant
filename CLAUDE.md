@@ -44,7 +44,7 @@ paid on every turn. When it passes about **120 lines**, split it, in the same PR
   `zaccountant-backups`, 90-day delete rule; keys and the encryption key are in Homer's 1Password). Restore drill of the
   real off-site file passed 2026-11-23 (`npm run drill:offsite` in Railway's Console; log in runbook section 4).
 - **Edit sweep** (CPA review 2026-10-25, `docs/board/edit-sweep.md`): batches 1-5 done (PRs 52-56). Email change and
-  password reset wait for outgoing email; "Later" items are listed there.
+  self-service password reset wait for outgoing email (until then: Admin dashboard → Forgot their password, migration 046); "Later" items are listed there.
 - Tax-ready level 1 is built (see below). Level 2+ (printed forms, e-file) is not planned: a CPA partner does real
   preparation through an accountant's role. Tax line numbers are `verified: false` until the Board checks them.
 - Front page claims: the Security section's "Coming" list (encryption on the user's side so we can't read the data;

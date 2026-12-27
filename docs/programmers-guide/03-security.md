@@ -56,6 +56,13 @@ each change is logged with a reason in `plan_changes` and the company's audit ch
 never from the database, so nobody can grant themselves one. Developers see the Developer dashboard (feedback,
 server errors, backup). Admins and developers see the Admin dashboard (plans).
 
+Forgotten passwords (migration 046), until zAccountant can email a reset link: in the Admin dashboard, an admin or
+developer makes a temporary password (`adminResetPassword` in `authService.js`). It is shown once and never stored or
+logged; the person's sessions end and `users.must_change_password` is set. After their next full sign-in (password and
+second step) every `/api` call answers 401 with `next: 'change_password'` until `POST /api/auth/password/new` saves
+their own. Company owners can't do this, because one login may reach several companies' books; an admin can't reset a
+developer, and nobody resets themselves. The optional two-step reset clears the authenticator and recovery codes.
+
 ## Layer 4: the database itself
 
 - **Row-level security** (`004_row_level_security.sql` and the policies added since): every company table has a

@@ -331,7 +331,7 @@ createApp({
   data() {
     return {
       SHARE_COLS, BOOKING_KINDS, ROAD_TRIP_KINDS, BOOKING_DATES, BLOCK_TYPES, COST_KINDS, companies: [], companyId: null, company: null, tab: 'home', message: null,
-      auth: { screen: 'loading', notice: '', user: null, email: '', password: '', name: '', code: '', setup: null, recoveryCodes: null, useRecovery: false },
+      auth: { screen: 'loading', notice: '', user: null, email: '', password: '', name: '', code: '', setup: null, recoveryCodes: null, useRecovery: false, newPassword: '', newPassword2: '' },
       passkeys: { list: [], name: '', code: '', busy: false, supported: canPasskey() },
       members: [], newMember: { email: '', role: 'bookkeeper', departmentId: '' },
       roleLabels: { owner: 'Owner', accountant: 'Accountant', bookkeeper: 'Bookkeeper', viewer: 'Viewer (read only)' },
@@ -348,7 +348,7 @@ createApp({
       fullscreen: false, fullscreenOk: !!document.documentElement.requestFullscreen,
       statusMenu: false, bigPhoto: null, prefs: lastPrefs(), STATUS_OPTIONS,
       fb: { open: false, note: '', picture: null, pictureSource: null, busy: false, error: '' },
-      adm: { from: 'home', data: null, changes: [], edit: null, q: '' },
+      adm: { from: 'home', data: null, changes: [], edit: null, q: '', resets: [], reset: { email: '', reason: '', twoStep: false }, temp: null, copied: false },
       dev: { from: 'home', summary: null, status: 'new', list: null, report: null, text: '', note: '', copied: false },
       roles: { permissions: [], presets: [], custom: [] }, departments: [], newDept: '',
       roleEdit: null,
@@ -540,6 +540,7 @@ createApp({
       }
     },
     async enterApp() {
+      if (this.auth.user?.mustChangePassword) return this.goAuth('change_password');
       this.auth.screen = null; this.auth.notice = '';
       updates?.check(); // start-up, past security: the moment to say a newer version is out
       if (this.message?.kind === 'bad') this.message = null; // a red message from before signing in no longer applies
@@ -585,6 +586,17 @@ createApp({
       const res = await this.run(() => api('POST', '/auth/passkey/login', { credential }));
       if (!res) return;
       this.auth.user = res.user; this.version = res.version ?? '';
+      await this.enterApp();
+    },
+    /** After a temporary password from zAccountant: choose your own (nothing else opens until then). */
+    async replaceTempPassword() {
+      const a = this.auth;
+      if (a.newPassword !== a.newPassword2) { this.flash('The two passwords are not the same. Type them again.', 'bad'); return; }
+      const r = await this.run(() => api('POST', '/auth/password/new', { newPassword: a.newPassword }));
+      a.newPassword = ''; a.newPassword2 = '';
+      if (!r) return;
+      a.user = { ...a.user, mustChangePassword: false };
+      this.flash('New password saved. Use it from now on.');
       await this.enterApp();
     },
     async saveMyName() {
@@ -738,6 +750,19 @@ createApp({
     async loadAdmin() {
       this.adm.data = await this.run(() => api('GET', '/admin/companies'));
       this.adm.changes = (await this.run(() => api('GET', '/admin/plan-changes'))) ?? [];
+      this.adm.resets = (await this.run(() => api('GET', '/admin/password-resets'))) ?? [];
+    },
+    /** Forgotten password: the server makes a temporary one, shown here once, for you to send them yourself. */
+    async resetPassword() {
+      const f = this.adm.reset;
+      const r = await this.run(() => api('POST', '/admin/password-resets', { email: f.email, reason: f.reason, twoStep: f.twoStep }));
+      if (!r) return;
+      this.adm.temp = r; this.adm.copied = false;
+      this.adm.reset = { email: '', reason: '', twoStep: false };
+      this.adm.resets = (await this.run(() => api('GET', '/admin/password-resets'))) ?? [];
+    },
+    async copyTemp() {
+      try { await navigator.clipboard.writeText(this.adm.temp.temporaryPassword); this.adm.copied = true; } catch { this.flash('Copy did not work: select the password and copy it by hand.', 'bad'); }
     },
     editPlan(c) { this.adm.edit = { id: c.id, name: c.name, plan: c.plan, addOns: [...c.addOns], reason: '' }; },
     async savePlan() {

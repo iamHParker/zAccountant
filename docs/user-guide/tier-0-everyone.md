@@ -14,6 +14,11 @@
 Each time you sign in you enter your password, then the current 6-digit code from the app. After 10 wrong passwords
 the account locks for a while, to stop guessing.
 
+**Forgot your password?** zAccountant can't email a reset link yet. Ask zAccountant (or whoever invited you) for a
+temporary password. Sign in with it and your 6-digit code; zAccountant then asks you to **Choose a new password**
+before anything else opens. If you also lost the phone with your authenticator app, say so: you'll set up two-step
+sign-in again first.
+
 ## 2. Your company
 
 **Starting your own:** after sign-in, enter the company name, the type of business (individual, sole proprietor,

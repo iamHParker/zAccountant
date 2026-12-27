@@ -121,6 +121,18 @@
       <ul class="codes"><li v-for="c in auth.recoveryCodes">{{ c }}</li></ul>
       <button class="primary" @click="enterApp">I've saved them — continue</button>
     </section>
+    <section v-else-if="auth.screen === 'change_password'" class="card narrow">
+      <h1>Choose a new password</h1>
+      <p>You signed in with a temporary password from zAccountant. Choose your own now: only you should know it.
+        Nothing else opens until you do.</p>
+      <form @submit.prevent="replaceTempPassword">
+        <label>New password (at least 12 characters; a short sentence works well)
+          <input type="password" v-model="auth.newPassword" autocomplete="new-password" minlength="12" required></label>
+        <label>Type it again
+          <input type="password" v-model="auth.newPassword2" autocomplete="new-password" minlength="12" required></label>
+        <button class="primary">Save new password</button>
+      </form>
+    </section>
     <section v-else-if="auth.screen === 'mfa_verify'" class="card narrow">
       <h1>Two-step sign-in</h1>
       <form @submit.prevent="verifyMfa">
@@ -174,6 +186,33 @@
             </tr>
           </table>
           </div>
+        </div>
+
+        <div class="card">
+          <h2>Forgot their password</h2>
+          <p class="hint">zAccountant can't email a reset link yet. Here you give the person a temporary password, then send it
+            to them yourself (a text or a phone call is safest). Their sign-ins end now. At their next sign-in they enter
+            it, then their two-step code, and must choose a new password before anything else opens.</p>
+          <div class="alpha-note" v-if="adm.temp">
+            <p><strong>{{ adm.temp.name }}</strong> ({{ adm.temp.email }}): temporary password</p>
+            <p class="secret">{{ adm.temp.temporaryPassword }}</p>
+            <p class="small">Shown only this once. It works until they sign in and choose their own.
+              <template v-if="adm.temp.twoStepReset"> Two-step sign-in was reset too: they set it up again with their phone after the password.</template></p>
+            <button @click="copyTemp">{{ adm.copied ? 'Copied ✓' : 'Copy' }}</button> <button class="link" @click="adm.temp = null">Done, hide it</button>
+          </div>
+          <form @submit.prevent="resetPassword">
+            <div class="grid2">
+              <label>Their email (the one they sign in with) <input type="email" v-model.trim="adm.reset.email" required></label>
+              <label>Reason (goes in the log below) <input v-model="adm.reset.reason" maxlength="500" required placeholder="e.g. Forgot password, called 12/27"></label>
+            </div>
+            <label class="check"><input type="checkbox" v-model="adm.reset.twoStep"> They also lost the phone with their authenticator app (and their recovery codes): reset two-step sign-in too</label>
+            <button class="primary">Make a temporary password</button>
+          </form>
+          <table class="data small" v-if="adm.resets.length">
+            <thead><tr><th>When</th><th>Person</th><th>Reason</th><th>Two-step reset</th><th>By</th></tr></thead>
+            <tr v-for="x in adm.resets"><td>{{ new Date(x.at).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'short', timeStyle: 'short' }) }}</td>
+              <td>{{ x.email }}</td><td>{{ x.reason }}</td><td>{{ x.twoStep ? 'yes' : '' }}</td><td>{{ x.by }}</td></tr>
+          </table>
         </div>
 
         <div class="card">
