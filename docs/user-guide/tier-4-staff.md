@@ -20,7 +20,7 @@ activity, and plan. It never shows an amount from anyone's books.
   sign-ins end at once and a lockout is lifted. At their next sign-in they enter it and their 6-digit code, then must
   choose their own password before anything else opens. Tick **They also lost the phone…** to reset two-step
   sign-in too; they then set it up again first. The log under it lists every reset (who, when, why), never the
-  password. You can't reset your own password here (use Settings → Your sign-in), and only a developer can reset a
+  password. Capitals, spaces and dashes don't matter when they type the temporary password. You can't reset your own password here (use Settings → Your sign-in), and only a developer can reset a
   developer's. Company owners can't do this: one person may belong to several companies.
 - During the beta, testers stay on Beta tester at no charge. Payments are handled by hand until Stripe goes in
   (December 2026).

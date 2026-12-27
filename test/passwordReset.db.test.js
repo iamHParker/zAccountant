@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { hasDb, freshDatabase } from './db.js';
 import { createApp } from '../src/app.js';
 import { totpCode } from '../src/security/totp.js';
-import { temporaryPassword } from '../src/services/authService.js';
+import { temporaryPassword, tidyTemporary } from '../src/services/authService.js';
 
 process.env.AUTH_RATE_LIMIT = '1000';
 process.env.DEVELOPER_EMAILS = 'dev@example.com';
@@ -12,6 +12,13 @@ process.env.ADMIN_EMAILS = 'admin@example.com';
 
 test('temporary password: 4 groups of 4, no look-alike letters', () => {
   for (let i = 0; i < 50; i++) assert.match(temporaryPassword(), /^[a-hjkmnp-z2-9]{4}(-[a-hjkmnp-z2-9]{4}){3}$/);
+});
+
+test('a typed temporary password is forgiven capitals, spaces and dashes', () => {
+  for (const typed of ['b6jg-h4jg-ef4s-csyg', 'B6jg-h4jg-ef4s-csyg ', 'B6JGH4JGEF4SCSYG', ' b6jg h4jg ef4s csyg', 'b6jg–h4jg–ef4s–csyg']) {
+    assert.equal(tidyTemporary(typed), 'b6jg-h4jg-ef4s-csyg', typed);
+  }
+  assert.equal(tidyTemporary('a long enough passphrase'), null);
 });
 
 test('admin password reset', { skip: !hasDb && 'DATABASE_URL not set' }, async (t) => {
@@ -67,7 +74,7 @@ test('admin password reset', { skip: !hasDb && 'DATABASE_URL not set' }, async (
     assert.equal(r.body.email, 'lady@example.com');
     assert.equal((await lady('GET', '/api/companies')).status, 401); // signed out
     assert.equal((await lady('POST', '/api/auth/login', { email: 'lady@example.com', password: 'a long enough passphrase' })).status, 401);
-    const li = await lady('POST', '/api/auth/login', { email: 'lady@example.com', password: temp });
+    const li = await lady('POST', '/api/auth/login', { email: 'lady@example.com', password: ` ${temp.toUpperCase().replaceAll('-', '')} ` });
     assert.equal(li.status, 200);
     assert.equal(li.body.next, 'mfa_verify'); // the second step still applies
     assert.equal(li.body.user.mustChangePassword, true);
