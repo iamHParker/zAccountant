@@ -50,7 +50,13 @@ export async function login(db, { email, password }) {
   const e = normEmail(email);
   const { rows: [u] } = await db.query('SELECT * FROM users WHERE email = $1', [e]);
   // Always spend the same time hashing, so response time doesn't reveal whether an email exists.
-  const ok = await verifyPassword(typeof password === 'string' ? password : '', u?.password_hash ?? DUMMY_HASH);
+  let ok = await verifyPassword(typeof password === 'string' ? password : '', u?.password_hash ?? DUMMY_HASH);
+  // A temporary password is read off a text or over the phone: forgive capitals, spaces and missing or extra dashes
+  // (a phone may capitalize the first letter or add a space after a pasted word).
+  if (!ok && u?.must_change_password) {
+    const t = tidyTemporary(password);
+    if (t && t !== password) ok = await verifyPassword(t, u.password_hash);
+  }
   if (u?.locked_until && new Date(u.locked_until) > new Date()) {
     throw new AuthError(`Too many failed attempts. Try again after ${new Date(u.locked_until).toLocaleTimeString('en-US', { timeZone: 'America/Chicago' })} CT.`, 429);
   }
@@ -117,6 +123,13 @@ export async function replaceTemporaryPassword(db, userId, tokenHash, { newPassw
     [userId, await hashPassword(newPassword)]);
   await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, tokenHash]);
   return { ok: true };
+}
+
+/** Typed temporary password back to its printed form (abcd-efgh-jkmn-pqrs), or null if it can't be one. */
+export function tidyTemporary(typed) {
+  if (typeof typed !== 'string') return null;
+  const bare = typed.toLowerCase().replace(/[\s\-–—_.]/g, '');
+  return /^[a-z0-9]{16}$/.test(bare) ? bare.match(/.{4}/g).join('-') : null;
 }
 
 // A temporary password: 4 groups of 4 from an alphabet without look-alikes (no 0/O, 1/l/I), easy to read over the
