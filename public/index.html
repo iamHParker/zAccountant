@@ -1573,7 +1573,9 @@
               <td>{{ d.number }}</td><td>{{ d.contactName }}</td><td>{{ d.date }}</td><td>{{ dueShown(d) }}</td>
               <td class="num">{{ money(d.totalCents) }}</td><td class="num">{{ money(d.balanceCents) }}</td>
               <td :class="{ bad: d.status === 'overdue', ok: d.status === 'paid', muted: d.status === 'void' }">{{ d.replacedById ? 'Replaced' : statusLabel(d.status) }}</td>
-              <td class="actions" @click.stop><button class="link" @click="openDoc(d)">view</button></td>
+              <td class="actions" @click.stop><button class="link" @click="openDoc(d)">view</button>
+                <button v-if="can('post') && d.status !== 'void' && !d.replacedById" class="link" @click="editRow(d)"
+                  :title="'Change a line, amount or ' + (S.kind === 'bill' ? 'expense category' : 'income account') + '. Saving replaces it with a corrected copy (same number).'">edit</button></td>
             </tr>
           </tbody>
         </table>
