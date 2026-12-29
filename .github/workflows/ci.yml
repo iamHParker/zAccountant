@@ -1,6 +1,9 @@
 name: CI
+# Once per update: a pull request runs the tests on its own; a push runs them only when it lands on main.
+# (Before Dec 2026 every PR push ran twice, once for the push and once for the pull request.)
 on:
   push:
+    branches: [main]
   pull_request:
 jobs:
   test:

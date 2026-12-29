@@ -1,7 +1,8 @@
 # 8. Testing
 
 Tests are the check calculations. A change isn't done until its tests pass on your machine and in CI (GitHub
-Actions, `.github/workflows/`), which runs `npm ci`, `npm test` and `npm audit` on every push.
+Actions, `.github/workflows/`), which runs `npm ci`, `npm test` and `npm audit` once for each pull request update and once more when a change
+lands on `main`.
 
 ## Two kinds of tests
 
@@ -22,6 +23,24 @@ migration, and drops the database afterwards. Tests never touch real data and ca
 `freshDatabase({ withAppRole: true })` also creates the restricted runtime login and grants it exactly what
 `grant.js` grants. `api.db.test.js` runs the whole web app on that login, the same way production runs. **This is
 where a missing grant or a row-level-security mistake shows up.**
+
+### Test files run side by side (why CI used to freeze)
+
+`node --test` runs several test files at once, each in its own process, like several crews working one site. Two
+rules in `test/db.js` keep them from tripping over each other:
+
+- **The shared login is made race-safe.** All files share one restricted login, `zacc_app_test`. On a brand-new
+  database server (every CI run) several files try to create it in the same instant; "create it if it doesn't
+  exist" can't see one another file is still creating, so the loser got a duplicate-key error. The create now
+  treats "someone else just made it" as success.
+- **Every connection is closed, even after an error.** A Node program stays running while any network connection
+  is open. The duplicate-key error used to skip the line that closed the admin connection, so that file's process
+  never ended and the whole run sat until GitHub stopped it (Dec 2026: PRs 138 and 139). `withAdmin()` closes it in
+  a `finally`, and `freshDatabase()` closes its pools if migration fails.
+
+Don't add `--test-force-exit` to `npm test` as a cure for a hang: it ends a file as soon as the tests it knows
+about are done, and a test declared after an `await` at the top of the file (`restoreDrill`, `offsiteDrill`,
+`payroll.unit`) then silently never runs. Close what you open instead.
 
 ## What a good test looks like here
 
