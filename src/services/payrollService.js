@@ -1,8 +1,8 @@
 // Payroll: employees, paycheck preview, and paycheck posting (engine result -> journal entry).
 import { withTransaction } from '../db/pool.js';
-import { calculatePaycheck, paycheckJournalLines, PayrollError, PAY_PERIODS, SUPPORTED_STATES } from '../payroll/engine.js';
+import { calculatePaycheck, paycheckJournalLines, PayrollError, PAY_PERIODS, SUPPORTED_STATES, loadTables } from '../payroll/engine.js';
 import { validateEntry, isIsoDate, LedgerError } from '../core/ledger.js';
-import { toCents } from '../core/money.js';
+import { toCents, applyRate, percentToPpm } from '../core/money.js';
 import { insertEntry, getCompany, assertNotCleared } from './ledgerService.js';
 import { appendAudit } from './audit.js';
 import { encryptField } from '../security/crypto.js';
@@ -753,6 +753,97 @@ export async function getPayrollLiabilities(db, companyId, { from, to }) {
     totalCents: lines.reduce((t, l) => t + l.amountCents, 0),
     depositedCents: [...agencies.values()].reduce((t, a) => t + a.depositedCents, 0),
     unpaid: bal.map((b) => ({ code: b.code, name: b.name, key: b.system_key, owedCents: b.owed })),
+  };
+}
+
+/**
+ * Form 940 worksheet: the yearly federal unemployment (FUTA) return, line by line, from the paychecks
+ * dated in the calendar year. ℹ️ Like a load take-down sheet: every line is worked from the one above it,
+ * so the owner (or the CPA) can copy the numbers straight onto the IRS form.
+ *
+ *  Line 3  all pay to employees (gross)          Line 4  pay exempt from FUTA (pre-tax section 125 = 4a)
+ *  Line 5  each employee's FUTA wages over $7,000 Line 7  taxable FUTA wages = 3 − (4 + 5)
+ *  Line 8  line 7 × 0.6%                          Line 11 credit reduction (Schedule A: state wages × rate)
+ *  Line 12 = 8 + 9 + 10 + 11                       Line 13 FUTA deposits recorded for the year
+ *  Line 16 liability by quarter (Q4 carries the credit reduction and the rounding), line 17 = line 12.
+ * Lines 9 and 10 are left at zero (all wages here are covered by state unemployment tax); see the notes.
+ */
+export async function get940(db, companyId, { year }) {
+  const y = Number(year);
+  if (!Number.isInteger(y) || y < 2000 || y > 2100) throw new LedgerError('Choose a tax year');
+  const fed = loadTables(y).federal;
+  const ratePpm = percentToPpm(fed.futa.ratePct);
+  const baseCents = fed.futa.wageBase * 100;
+  const company = await getCompany(db, companyId);
+  const { rows } = await db.query(
+    `SELECT p.employee_id AS "employeeId", to_char(p.pay_date, 'YYYY-MM-DD') AS "payDate", p.calculation AS calc,
+            COALESCE(p.calculation->>'state', o.calculation->>'state', e.work_state) AS state
+       FROM paychecks p JOIN employees e ON e.id = p.employee_id AND e.company_id = p.company_id
+       LEFT JOIN paychecks o ON o.id = p.voids_paycheck_id
+      WHERE p.company_id = $1 AND p.pay_date BETWEEN make_date($2, 1, 1) AND make_date($2, 12, 31)
+      ORDER BY p.pay_date, p.created_at`, [companyId, y]);
+  let line3 = 0, line4 = 0, futaWages = 0, accrued = 0;
+  const cumulative = new Map();   // employee → FUTA wages so far this year
+  const byState = new Map();      // state → taxable FUTA wages
+  const quarterWages = [0, 0, 0, 0];
+  for (const r of rows) {
+    const c = r.calc;
+    const gross = c.grossCents ?? 0;
+    const wages = c.wages?.ficaCents ?? gross;   // FUTA wages = gross less section 125 (same as FICA wages)
+    line3 += gross;
+    line4 += gross - wages;
+    futaWages += wages;
+    // Taxable part of this paycheck: what it adds under the $7,000 cap (a void takes it back off).
+    const before = cumulative.get(r.employeeId) ?? 0;
+    const after = before + wages;
+    cumulative.set(r.employeeId, after);
+    const taxable = Math.min(Math.max(after, 0), baseCents) - Math.min(Math.max(before, 0), baseCents);
+    byState.set(r.state, (byState.get(r.state) ?? 0) + taxable);
+    quarterWages[Math.floor((Number(r.payDate.slice(5, 7)) - 1) / 3)] += taxable;
+    for (const t of c.employerTaxes ?? []) if (t.code === 'FUTA' || t.code === 'FUTA_CR') accrued += t.amountCents;
+  }
+  const line7 = [...cumulative.values()].reduce((t, w) => t + Math.min(Math.max(w, 0), baseCents), 0);
+  const line5 = line3 - line4 - line7;
+  const line8 = applyRate(line7, ratePpm);
+  const notes = [];
+  // Schedule A: each state's taxable FUTA wages × its credit reduction rate (the DOL's announced rate; the
+  // company's own estimate only when none is announced for that state).
+  const scheduleA = [...byState.entries()].filter(([st, w]) => st && w !== 0).sort(([a], [b]) => a.localeCompare(b)).map(([state, wagesCents]) => {
+    const announced = fed.futa.creditReductionPct?.[state];
+    const estimate = company.futa_credit_reduction?.[state];
+    const ratePct = announced ?? estimate ?? null;
+    if (announced == null && estimate != null) notes.push(`${state} credit reduction uses your own estimate of ${estimate}% (Settings); no rate is announced for ${y} in the tax tables.`);
+    return { state, wagesCents, ratePct, creditReductionCents: ratePct ? applyRate(wagesCents, percentToPpm(ratePct)) : 0 };
+  });
+  const line11 = scheduleA.reduce((t, s) => t + s.creditReductionCents, 0);
+  const line9 = 0, line10 = 0;
+  const line12 = line8 + line9 + line10 + line11;
+  const { rows: deps } = await db.query(
+    `SELECT to_char(d.deposit_date, 'YYYY-MM-DD') AS "depositDate", d.amount_cents::bigint AS "amountCents", d.reference, d.voids_deposit_id AS "voidsDepositId",
+            EXISTS (SELECT 1 FROM payroll_deposits v WHERE v.company_id = d.company_id AND v.voids_deposit_id = d.id) AS voided
+       FROM payroll_deposits d
+      WHERE d.company_id = $1 AND d.form LIKE 'Form 940%' AND d.period_start >= make_date($2, 1, 1) AND d.period_end <= make_date($2, 12, 31)
+      ORDER BY d.deposit_date, d.created_at`, [companyId, y]);
+  const line13 = deps.reduce((t, d) => t + Number(d.amountCents), 0);
+  // Line 16: 0.6% of each quarter's taxable wages; Q4 also carries the credit reduction (IRS instructions)
+  // and absorbs the cent of rounding, so line 17 always equals line 12 as the form requires.
+  const q = quarterWages.slice(0, 3).map((w) => applyRate(w, ratePpm));
+  q.push(line12 - q[0] - q[1] - q[2]);
+  const states = scheduleA.map((s) => s.state);
+  if (line4) notes.push('Line 4: the exempt pay is pre-tax (section 125) deductions; check box 4a (fringe benefits). Other exempt pay, such as payments to a family member, is not tracked: add it by hand.');
+  notes.push('Lines 9 and 10 are zero: they apply only when some wages were not subject to state unemployment tax or the state tax was paid late.');
+  if (line12 <= 50000) notes.push('Line 12 is $500 or less, so Part 5 (line 16) is not required.');
+  if (accrued !== line12) notes.push(`Your books accrued ${(accrued / 100).toFixed(2)} of FUTA tax for the year; the return figure differs by ${((line12 - accrued) / 100).toFixed(2)}. Book the difference to Federal Unemployment (FUTA) Payable before you pay.`);
+  return {
+    year: y, from: `${y}-01-01`, to: `${y}-12-31`, paychecks: rows.length, employees: cumulative.size,
+    wageBaseCents: baseCents, ratePct: fed.futa.ratePct,
+    line1a: states.length === 1 ? states[0] : null, line1b: states.length > 1, states,
+    line2: scheduleA.some((s) => s.creditReductionCents !== 0),
+    line3, line4, line4a: line4 !== 0, line5, line6: line4 + line5, line7, line8, line9, line10, line11, line12, line13,
+    line14: Math.max(line12 - line13, 0), line15: Math.max(line13 - line12, 0),
+    line16: { q1: q[0], q2: q[1], q3: q[2], q4: q[3] }, line17: line12, partFiveRequired: line12 > 50000,
+    scheduleA, deposits: deps.filter((d) => !d.voidsDepositId && !d.voided).map(({ voidsDepositId, voided, ...d }) => ({ ...d, amountCents: Number(d.amountCents) })),
+    accruedCents: accrued, futaWagesCents: futaWages, notes,
   };
 }
 

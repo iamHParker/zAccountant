@@ -31,7 +31,8 @@
       "ratePct": "0.6",
       "wageBase": 7000,
       "_note": "Net rate after the full 5.4% state credit. Credit-reduction states are announced by US DOL each November and settled on Form 940 Schedule A. creditReductionPct lists announced rates by state; an employer can also enter an estimate (company setting) so the extra FUTA accrues with each paycheck instead of all at year end.",
-      "creditReductionPct": {}
+      "creditReductionPct": { "CA": "1.5" },
+      "creditReductionSource": "US DOL, Final 2026 FUTA Credit Reductions (rev. 11-10-26): California 1.5%; the Virgin Islands listed at 0.0%. IRS Instructions for Form 940 (2026): California is the only credit reduction state."
     }
   },
   "states": {
