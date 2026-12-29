@@ -28,7 +28,8 @@ test('ask the accountant: signed in only, off without a key, answers from the gu
   await new Promise((r) => server.once('listening', r));
   const savedKey = process.env.ANTHROPIC_API_KEY; const savedUrl = process.env.ANTHROPIC_BASE_URL;
   t.after(async () => {
-    server.close(); fake.close(); await db.drop();
+    // Close the kept-alive connections too, so nothing holds the test process open.
+    server.closeAllConnections(); server.close(); fake.closeAllConnections(); fake.close(); await db.drop();
     if (savedKey === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = savedKey;
     if (savedUrl === undefined) delete process.env.ANTHROPIC_BASE_URL; else process.env.ANTHROPIC_BASE_URL = savedUrl;
   });
