@@ -2428,7 +2428,7 @@
       <div class="card statement print-me" v-if="report.data">
         <h2>{{ company.name }}</h2>
         <h3>{{ reportTypes.find(r => r.id === report.type).label }}</h3>
-        <p class="muted" v-if="reportIsYearly">Calendar year {{ report.data.year }}{{ report.type === 'tax-w2' ? ' (by pay date)' : ' (by payment date)' }}</p>
+        <p class="muted" v-if="reportIsYearly">Calendar year {{ report.data.year }}{{ report.type === 'tax-w2' || report.type === 'payroll-940' ? ' (by pay date)' : ' (by payment date)' }}</p>
         <p class="muted" v-else>{{ report.data.asOf ? 'As of ' + report.data.asOf : (report.type === 'payroll-register' ? 'Pay dates ' : '') + report.data.from + ' to ' + report.data.to }}<template v-if="report.data.comparison">, compared with {{ report.data.comparison.asOf || report.data.comparison.from + ' to ' + report.data.comparison.to }}</template></p>
 
         <template v-if="report.type === 'trial-balance'">
@@ -2593,6 +2593,51 @@
             </table>
           </div>
           <p class="muted" v-if="!report.data.employees.length">No paychecks were dated in {{ report.data.year }}.</p>
+          <p class="muted small" v-for="n in report.data.notes">{{ n }}</p>
+        </template>
+        <template v-if="report.type === 'payroll-940'">
+          <p class="hint">The numbers for IRS Form 940, line by line. Copy them onto the form (or hand this page to your accountant); nothing is filed from here.</p>
+          <p class="muted" v-if="!report.data.paychecks">No paychecks were dated in {{ report.data.year }}.</p>
+          <table class="data">
+            <thead><tr><th>Line</th><th></th><th class="num">Amount</th></tr></thead>
+            <tr class="head"><td colspan="3">Part 1: about your return</td></tr>
+            <tr><td>1a</td><td>State where you paid state unemployment tax</td><td class="num">{{ report.data.line1a || '' }}</td></tr>
+            <tr><td>1b</td><td>Paid it in more than one state (fill out Schedule A)</td><td class="num">{{ report.data.line1b ? 'Check the box: ' + report.data.states.join(', ') : 'No' }}</td></tr>
+            <tr><td>2</td><td>Paid wages in a credit reduction state (fill out Schedule A)</td><td class="num">{{ report.data.line2 ? 'Check the box' : 'No' }}</td></tr>
+            <tr class="head"><td colspan="3">Part 2: your FUTA tax before adjustments</td></tr>
+            <tr><td>3</td><td>Total payments to all employees</td><td class="num">{{ money(report.data.line3) }}</td></tr>
+            <tr><td>4</td><td>Payments exempt from FUTA tax<span class="muted small" v-if="report.data.line4a"> (check 4a, fringe benefits)</span></td><td class="num">{{ money(report.data.line4) }}</td></tr>
+            <tr><td>5</td><td>Payments over {{ money(report.data.wageBaseCents) }} to each employee</td><td class="num">{{ money(report.data.line5) }}</td></tr>
+            <tr><td>6</td><td>Subtotal (line 4 + line 5)</td><td class="num">{{ money(report.data.line6) }}</td></tr>
+            <tr><td>7</td><td>Total taxable FUTA wages (line 3 − line 6)</td><td class="num">{{ money(report.data.line7) }}</td></tr>
+            <tr class="total"><td>8</td><td>FUTA tax before adjustments (line 7 × {{ report.data.ratePct }}%)</td><td class="num">{{ money(report.data.line8) }}</td></tr>
+            <tr class="head"><td colspan="3">Part 3: adjustments</td></tr>
+            <tr><td>9</td><td>All taxable wages excluded from state unemployment tax</td><td class="num">{{ money(report.data.line9) }}</td></tr>
+            <tr><td>10</td><td>Some wages excluded, or state tax paid late</td><td class="num">{{ money(report.data.line10) }}</td></tr>
+            <tr><td>11</td><td>Credit reduction (Schedule A)</td><td class="num">{{ money(report.data.line11) }}</td></tr>
+            <tr class="head"><td colspan="3">Part 4: balance due or overpayment</td></tr>
+            <tr class="total"><td>12</td><td>Total FUTA tax after adjustments</td><td class="num">{{ money(report.data.line12) }}</td></tr>
+            <tr><td>13</td><td>FUTA tax deposited for the year (recorded deposits)</td><td class="num">{{ money(report.data.line13) }}</td></tr>
+            <tr><td>14</td><td>Balance due</td><td class="num" :class="{ bad: report.data.line14 > 0 }">{{ money(report.data.line14) }}</td></tr>
+            <tr><td>15</td><td>Overpayment</td><td class="num">{{ money(report.data.line15) }}</td></tr>
+            <tr class="head"><td colspan="3">Part 5: liability by quarter{{ report.data.partFiveRequired ? '' : ' (not required: line 12 is $500 or less)' }}</td></tr>
+            <tr><td>16a</td><td>1st quarter (Jan 1 – Mar 31)</td><td class="num">{{ money(report.data.line16.q1) }}</td></tr>
+            <tr><td>16b</td><td>2nd quarter (Apr 1 – Jun 30)</td><td class="num">{{ money(report.data.line16.q2) }}</td></tr>
+            <tr><td>16c</td><td>3rd quarter (Jul 1 – Sep 30)</td><td class="num">{{ money(report.data.line16.q3) }}</td></tr>
+            <tr><td>16d</td><td>4th quarter (Oct 1 – Dec 31)</td><td class="num">{{ money(report.data.line16.q4) }}</td></tr>
+            <tr class="total"><td>17</td><td>Total liability for the year (equals line 12)</td><td class="num">{{ money(report.data.line17) }}</td></tr>
+          </table>
+          <template v-if="report.data.line1b || report.data.line2">
+            <h4>Schedule A (Form 940)</h4>
+            <div class="scroll-x"><table class="data">
+              <thead><tr><th>State</th><th class="num">Taxable FUTA wages</th><th class="num">Reduction rate</th><th class="num">Credit reduction</th></tr></thead>
+              <tr v-for="s in report.data.scheduleA"><td>{{ s.state }}</td><td class="num">{{ money(s.wagesCents) }}</td><td class="num">{{ s.ratePct ? s.ratePct + '%' : '' }}</td><td class="num">{{ money(s.creditReductionCents) }}</td></tr>
+            </table></div>
+          </template>
+          <template v-if="report.data.deposits.length">
+            <h4>FUTA deposits recorded</h4>
+            <table class="data"><tr v-for="d in report.data.deposits"><td>{{ d.depositDate }}<span class="muted small" v-if="d.reference"> · {{ d.reference }}</span></td><td class="num">{{ money(d.amountCents) }}</td></tr></table>
+          </template>
           <p class="muted small" v-for="n in report.data.notes">{{ n }}</p>
         </template>
         <p v-if="reportTies" :class="reportCheck === 0 ? 'ok' : 'bad'">{{ reportCheck === 0 ? '✓ This report ties out.' : '⚠ This report does not tie out by ' + money(reportCheck) }}</p>

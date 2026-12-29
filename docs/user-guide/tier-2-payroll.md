@@ -73,3 +73,13 @@ can be voided.
 - **Payroll Register** (Reports tab): every paycheck in a date range, with a column for each tax and deduction and
   totals. Download as CSV or print.
 - **Payroll taxes owed:** above.
+- **Form 940** (Reports tab, payroll role): the yearly federal unemployment (FUTA) return, line by line. Type the
+  **Tax year** (for example 2026) and the page fills in every line from the paychecks dated that year: total pay
+  (line 3), pre-tax health pay that is exempt (line 4, box 4a), pay over $7,000 per employee (line 5), taxable FUTA
+  wages (line 7), the tax (lines 8 to 12), the FUTA deposits you recorded (line 13), the balance due or overpayment
+  (lines 14 and 15) and the tax by quarter (lines 16 and 17). When you paid in more than one state, or in a credit
+  reduction state (California, 1.5% for 2026), it also shows the numbers for Schedule A. Copy them onto the IRS form
+  or give the page to your accountant; nothing is filed from here. Download as CSV or print. Lines 9 and 10 are
+  left at zero (they are for wages not covered by state unemployment tax, or state tax paid late), and other
+  exempt pay, such as pay to a family member, must be added by hand. If your books accrued a different FUTA amount
+  than the return (for example, a credit reduction announced after the paychecks), a note says how much to book.

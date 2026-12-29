@@ -702,6 +702,11 @@ test('HTTP API', { skip: !hasDb && 'DATABASE_URL not set' }, async (t) => {
     assert.equal(reg.body.rows.length, regChecks.length);
     assert.equal(reg.body.totals.grossCents, regChecks.reduce((t, p) => t + p.grossCents, 0));
     assert.equal((await worker.c.call('GET', `${base}/reports/payroll-register?from=2026-11-01&to=2026-12-31`)).status, 403);
+    const f940 = await owner.c.call('GET', `${base}/reports/payroll-940?year=2026`);
+    assert.equal(f940.status, 200, JSON.stringify(f940.body));
+    assert.equal(f940.body.line17, f940.body.line12);
+    assert.equal((await worker.c.call('GET', `${base}/reports/payroll-940?year=2026`)).status, 403);
+    assert.match((await owner.c.call('GET', `${base}/reports/payroll-940?year=2026&format=csv`)).text, /12,Total FUTA tax after adjustments,/);
     const regCsv = await owner.c.call('GET', `${base}/reports/payroll-register?from=2026-11-01&to=2026-12-31&format=csv`);
     assert.match(regCsv.text, /Pay date,Employee,Period,Hours,Gross pay,/);
     assert.match(regCsv.text, /\r\nTotal,,,/);

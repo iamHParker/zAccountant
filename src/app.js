@@ -32,7 +32,7 @@ import * as mileIq from './services/mileIqService.js';
 import * as homeLayout from './services/homeLayoutService.js';
 import { AuthError } from './services/authService.js';
 import { PROJECT_PERMISSIONS, CUSTOMER_PERMISSIONS } from './core/permissions.js';
-import { toCsv, csvFileName, statementRows, agingRows, payrollRegisterRows, taxSummaryRows, nec1099Rows, w2Rows } from './core/csv.js';
+import { toCsv, csvFileName, statementRows, agingRows, payrollRegisterRows, taxSummaryRows, nec1099Rows, w2Rows, form940Rows } from './core/csv.js';
 import * as tax from './services/taxService.js';
 import { verifyChain } from './services/audit.js';
 import { runBooksCheck, latestBooksCheck, centralToday } from './jobs/booksCheck.js';
@@ -833,6 +833,8 @@ export function createApp(pool, { log } = {}) {
   api.get('/companies/:companyId/paychecks/:paycheckId/stub', route('payroll', ({ db, req, companyId }) => payroll.getPayStub(db, companyId, req.params.paycheckId)));
   api.get('/companies/:companyId/reports/payroll-register', report('payroll', 'Payroll Register',
     ({ db, req, companyId }) => payroll.getPayrollRegister(db, companyId, { from: q(req.query.from), to: q(req.query.to) }), payrollRegisterRows));
+  api.get('/companies/:companyId/reports/payroll-940', report('payroll', 'Form 940 Worksheet',
+    ({ db, req, companyId }) => payroll.get940(db, companyId, { year: q(req.query.year) }), form940Rows));
   api.get('/companies/:companyId/reports/payroll-liabilities', route('payroll', ({ db, req, companyId }) =>
     payroll.getPayrollLiabilities(db, companyId, { from: q(req.query.from), to: q(req.query.to) })));
   api.post('/companies/:companyId/payroll-deposits', route('payroll', ({ db, req, companyId, actor }) => {

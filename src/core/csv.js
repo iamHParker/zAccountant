@@ -147,3 +147,26 @@ export function w2Rows(d, { company, title }) {
   rows.push([`W-3 total (${d.w3.forms} forms)`, ...cells(d.w3)]);
   return rows;
 }
+
+/** Form 940 worksheet → rows: each line of the return with its amount, then Schedule A and the notes. */
+export function form940Rows(d, { company, title }) {
+  const rows = [[company], [title], [`Pay dates in ${d.year}`], [], ['Line', 'Description', 'Amount']];
+  const yes = (b) => (b ? 'Yes' : 'No');
+  rows.push(['1a', 'State where you paid state unemployment tax (one state)', d.line1a ?? '']);
+  rows.push(['1b', 'Paid in more than one state (Schedule A)', yes(d.line1b)]);
+  rows.push(['2', 'Paid wages in a credit reduction state (Schedule A)', yes(d.line2)]);
+  for (const [n, label, v] of [['3', 'Total payments to all employees', d.line3], ['4', `Payments exempt from FUTA tax${d.line4a ? ' (4a fringe benefits)' : ''}`, d.line4],
+    ['5', `Payments over $${(d.wageBaseCents / 100).toLocaleString('en-US')} to each employee`, d.line5], ['6', 'Subtotal (line 4 + line 5)', d.line6],
+    ['7', 'Total taxable FUTA wages (line 3 − line 6)', d.line7], ['8', `FUTA tax before adjustments (line 7 × ${d.ratePct}%)`, d.line8],
+    ['9', 'Wages excluded from state unemployment tax', d.line9], ['10', 'Some wages excluded, or state tax paid late', d.line10],
+    ['11', 'Credit reduction (Schedule A)', d.line11], ['12', 'Total FUTA tax after adjustments', d.line12],
+    ['13', 'FUTA tax deposited for the year', d.line13], ['14', 'Balance due', d.line14], ['15', 'Overpayment', d.line15],
+    ['16a', '1st quarter liability', d.line16.q1], ['16b', '2nd quarter liability', d.line16.q2], ['16c', '3rd quarter liability', d.line16.q3],
+    ['16d', '4th quarter liability', d.line16.q4], ['17', 'Total liability for the year', d.line17]]) rows.push([n, label, amt(v)]);
+  if (d.scheduleA.length) {
+    rows.push([], ['Schedule A', 'State', 'Taxable FUTA wages', 'Reduction rate', 'Credit reduction']);
+    for (const s of d.scheduleA) rows.push(['', s.state, amt(s.wagesCents), s.ratePct ? `${s.ratePct}%` : '', amt(s.creditReductionCents)]);
+  }
+  if (d.notes.length) rows.push([], ['Notes'], ...d.notes.map((n) => [n]));
+  return rows;
+}

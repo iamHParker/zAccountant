@@ -388,6 +388,13 @@ then locks them. Plaid feeds wait for Homer's keys.
   tables file, which records sources.
 - Paychecks and payroll runs post journal entries. Voiding goes newest-first and returns paid timesheet hours.
 - Liabilities are grouped by agency and form. Deposits pay what is still owed for a period.
+- **Form 940 worksheet** (`payrollService.get940`, `GET …/reports/payroll-940?year=`, CSV `form940Rows`; plan
+  feature `payroll`): lines 1a–17 and Schedule A from the year's paychecks. FUTA wages are `calculation.wages.ficaCents`
+  (gross less section 125). Paychecks are walked in pay-date order per employee so each one's share under the $7,000
+  cap lands in its state (Schedule A) and quarter (line 16); a void takes its share back. Credit reduction uses the
+  table's announced `creditReductionPct`, else the company's estimate (with a note). Line 16d carries the credit
+  reduction and the rounding so line 17 = line 12. Line 13 = net deposits recorded under `Form 940…` for periods
+  inside the year. Lines 9 and 10 are always zero.
 - **Calculate-only mode:** while any table block a run uses is `verified: false`, the company only calculates and
   records. Homer pays and files. The Professional Review Board sets `verified: true`.
 
