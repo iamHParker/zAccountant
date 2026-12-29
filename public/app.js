@@ -372,6 +372,7 @@ createApp({
         { id: 'tax-summary', label: 'Tax Summary', perm: 'view_books', feature: 'tax', range: true },
         { id: 'tax-1099', label: '1099-NEC', perm: 'view_books', feature: 'tax', yearly: true },
         { id: 'tax-w2', label: 'W-2 / W-3', perm: 'payroll', feature: 'tax', yearly: true },
+        { id: 'payroll-940', label: 'Form 940', perm: 'payroll', feature: 'payroll', yearly: true },
       ],
       report: { type: 'balance-sheet', from: yearStart(), to: today(), year: Number(today().slice(0, 4)), compare: 'none', data: null },
       taxCats: null,

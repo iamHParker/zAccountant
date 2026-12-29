@@ -47,7 +47,7 @@ export function featuresOf(plan = DEFAULT_PLAN, addOns = []) {
 // Which API paths (after /companies/:companyId) need which feature.
 const GATES = [
   [/^\/(employees|paychecks|payroll-runs|payroll-deposits|payroll-hours)(\/|$)/, 'payroll'],
-  [/^\/reports\/payroll-(register|liabilities)(\/|$)/, 'payroll'],
+  [/^\/reports\/payroll-(register|liabilities|940)(\/|$)/, 'payroll'],
   // Jobs (projects) are not gated: invoices and bills name them too.
   [/^\/time-entries(\/|$)/, 'timesheets'],
   [/^\/reports\/time-summary(\/|$)/, 'timesheets'],

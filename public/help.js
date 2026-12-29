@@ -276,13 +276,14 @@ and any timesheet hours it paid become unpaid again so the next run picks them u
   },
   {
     id: 'deposits', tab: 'payroll', title: 'Payroll taxes and deposits',
-    words: 'payroll taxes owed deposit 941 940 futa suta edd eftps liabilities',
+    words: 'payroll taxes owed deposit 941 940 form 940 schedule a futa unemployment year end suta edd eftps liabilities',
     html: `
 <p><em>Payroll → Payroll taxes owed</em>: choose the dates and press <em>Show</em>. Taxes are grouped by where they're paid
 (IRS Form 941, IRS Form 940, your state agencies), with a reminder of when each is due and how much is still owed.</p>
 <p>After you pay an agency (EFTPS for the IRS, the state's website for others), press <strong>Record deposit</strong>, choose the bank
 account and enter the confirmation number. Your books then show the tax paid. A deposit recorded by mistake can be voided.</p>
-<p>Use the same dates as the deposit covers (one month for monthly 941 deposits, one quarter for 940 and most state unemployment).</p>`,
+<p>Use the same dates as the deposit covers (one month for monthly 941 deposits, one quarter for 940 and most state unemployment).</p>
+<p><strong>Form 940 at year end:</strong> <em>Reports → Form 940</em>, type the tax year. Every line of the return (and Schedule A when it applies) is filled in from your paychecks and recorded deposits, ready to copy onto the IRS form or hand to your accountant.</p>`,
   },
   {
     id: 'people', tab: 'settings', title: 'People, roles and departments',
