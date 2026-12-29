@@ -280,6 +280,12 @@ Enter each **bill** with its expense accounts when it arrives. Press **Pay bills
 sits in Accounts Payable, so your profit is right even before you pay. The **Aging report** shows what you owe and
 what's overdue.
 
+**Put a bill under a different category** (or fix a line or amount): press **edit** at the end of the bill's row in
+the list (or open the bill and press **Edit**). The form opens filled in; pick the right expense account on the line
+and press **Save changes**. The old bill is voided and the corrected copy takes its place with the same number, so
+both stay on record. A paid bill can be edited too: its payments move to the corrected copy untouched. The same
+**edit** link is on each invoice row. Editing needs the "post" permission, the same as Void.
+
 **Costs you pass on to a client** (airfare, rental car, lodging): on the bill line, pick the **Project** and leave
 **Bill to client** ticked. The cost then waits on that project's "Pull in unbilled time and costs" list. A cost paid
 by credit card is entered the same way: a bill from the airline, paid from the credit card account. A bill whose cost

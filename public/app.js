@@ -2997,6 +2997,8 @@ createApp({
     openEmail(doc) { window.location.href = this.emailLink(doc); },
     // The invoice opens above the tabs; from far down a long list (Sales → Invoices → All) it opened out of sight and
     // "view" looked like it did nothing (Homer, 2026-11-26), so the page scrolls to it.
+    // The list's "edit" link: load the whole invoice or bill (its lines), then open it in the Edit form.
+    async editRow(d) { const doc = await this.run(() => api('GET', `${this.arBase()}/documents/${d.id}`)); if (doc) this.editDoc(doc); },
     async openDoc(d) {
       this.ar.details = null; this.ar.detail = await this.run(() => api('GET', `${this.arBase()}/documents/${d.id}`));
       if (this.ar.detail) this.$nextTick(() => document.querySelector('.statement-doc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));

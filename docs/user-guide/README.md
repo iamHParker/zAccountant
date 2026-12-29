@@ -62,6 +62,7 @@ Find the task, follow the link.
 **Bills, projects and travel**
 
 - [enter and pay a bill; pass a cost on to a client](tier-1-books.md#5-bills-paying-vendors)
+- [move a bill to a different expense category (edit a bill)](tier-1-books.md#5-bills-paying-vendors)
 - [add projects, many at once from folder names](tier-1-books.md#projects)
 - [delete a project made by mistake (and move what uses it to the right project)](tier-1-books.md#projects)
 - [merge two projects that are really one job (time, trips, invoices and bills all move)](tier-1-books.md#projects)
