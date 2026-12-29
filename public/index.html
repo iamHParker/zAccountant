@@ -31,6 +31,8 @@
         <option v-for="c in companies" :value="c.id">{{ c.name }}</option>
       </select>
       <div class="who" v-if="!auth.screen && auth.user">
+        <button v-if="siteFeatures.askAccountant" type="button" class="help-btn ask-btn" :class="{ active: ask.open }" @click="openAsk"
+          title="Ask how to do something in zAccountant, like how to reconcile a credit card">💬 Ask the accountant</button>
         <button class="help-btn beta-btn" @click="openFeedback" title="Something wrong or confusing? Tell the zAccountant team">🐞 Beta feedback</button>
         <button v-if="['admin', 'developer'].includes(auth.user.platformRole)" class="help-btn" :class="{ active: tab === 'admin' }" @click="openAdmin" :title="tab === 'admin' ? 'Back' : 'Admin dashboard: plans'">Admin</button>
         <button v-if="auth.user.platformRole === 'developer'" class="help-btn" :class="{ active: tab === 'developer' }" @click="openDeveloper" :title="tab === 'developer' ? 'Back' : 'Developer dashboard'">Developer</button>
@@ -71,6 +73,37 @@
       </div>
     </form>
   </div>
+  <!-- ASK THE ACCOUNTANT (Homer, 2026-12-29): a floating window, not a pop-up, so the page behind stays usable and the
+       steps can be followed side by side. Drag it by its title bar, resize it from the corner; the spot is remembered. -->
+  <aside class="ask-panel" v-if="ask.open && auth.user && !auth.screen" role="dialog" aria-label="Ask the accountant"
+    :style="{ left: ask.place.x + 'px', top: ask.place.y + 'px', width: ask.place.w + 'px', height: ask.place.h + 'px' }"
+    @pointerup="keepAskSize" @keydown.esc="closeAsk">
+    <div class="ask-bar" @pointerdown="dragAsk" title="Drag to move">
+      <strong>💬 Ask the accountant</strong>
+      <button type="button" class="link" v-if="ask.turns.length" @click="newAsk" :disabled="ask.busy">New question</button>
+      <button type="button" class="ask-close" @click="closeAsk" aria-label="Close" title="Close (your conversation is kept until you reload the page)">✕</button>
+    </div>
+    <div class="ask-talk" aria-live="polite">
+      <div v-if="!ask.turns.length" class="ask-hello">
+        <p>Ask how to do something in zAccountant, in your own words. The answer comes from the zAccountant User Guide.</p>
+        <p class="muted small">For example:</p>
+        <button type="button" class="ask-try" v-for="ex in ['How do I reconcile a credit card?', 'How do I record a customer payment?', 'What does closing the books do?']"
+          @click="ask.q = ex; sendAsk()">{{ ex }}</button>
+        <p class="muted small">It can't see your books, only the guide. For tax decisions, check with your CPA.</p>
+      </div>
+      <template v-for="(t, i) in ask.turns" :key="i">
+        <div v-if="t.role === 'user'" class="ask-q" :class="{ failed: t.failed }">{{ t.text }}</div>
+        <div v-else class="ask-a" v-html="answerHtml(t.text)"></div>
+      </template>
+      <p v-if="ask.busy" class="muted ask-wait">The accountant is looking that up…</p>
+      <p v-if="ask.error" class="bad small">{{ ask.error }}</p>
+    </div>
+    <form class="ask-form" @submit.prevent="sendAsk">
+      <textarea v-model="ask.q" rows="2" maxlength="2000" @keydown="askKey" :disabled="ask.busy"
+        placeholder="e.g. How do I reconcile a credit card?" aria-label="Your question"></textarea>
+      <button class="primary" :disabled="ask.busy || !ask.q.trim()">Ask</button>
+    </form>
+  </aside>
   <main>
     <!-- SIGN-IN SCREENS -->
     <section v-if="auth.screen === 'loading'" class="card narrow"><p class="hint">Loading…</p></section>

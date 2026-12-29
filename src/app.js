@@ -26,6 +26,7 @@ import * as trips from './services/tripService.js';
 import * as roadSvc from './services/roadService.js';
 import * as purchaseSvc from './services/purchaseService.js';
 import { readReceipt, receiptReadingOn, ReceiptError } from './services/receiptReader.js';
+import { askAccountant, askingOn, AskError } from './services/accountantHelper.js';
 import * as bookFiles from './services/bookFileService.js';
 import * as mileIq from './services/mileIqService.js';
 import * as homeLayout from './services/homeLayoutService.js';
@@ -291,7 +292,7 @@ export function createApp(pool, { log } = {}) {
   // The front page lists the plans and their prices from the same catalog the Admin dashboard uses, so a price
   // set there shows here too. Public: names and prices only.
   // What this site has turned on, for the screens to show or hide a button (no sign-in: no company data).
-  app.get('/api/public/features', (req, res) => res.json({ receiptReading: receiptReadingOn() }));
+  app.get('/api/public/features', (req, res) => res.json({ receiptReading: receiptReadingOn(), askAccountant: askingOn() }));
   // The build running now. Open pages ask every hour and show "Newer version available" when it changed.
   app.get('/api/public/version', (req, res) => res.set('Cache-Control', 'no-store').json({ version: appVersion() }));
   app.get('/api/public/plans', (req, res) => {
@@ -367,6 +368,13 @@ export function createApp(pool, { log } = {}) {
     // The log names the report and the person's id, never the note or the picture.
     log?.(JSON.stringify({ level: 'info', msg: 'beta feedback', reqId: req.id, report: r.number, userId: req.user.id }));
     res.status(201).json(r);
+  });
+
+  // Ask the accountant (src/services/accountantHelper.js): any signed-in person, like Beta feedback, because it reads
+  // nothing from any company's books; it answers from the User Guide. No database work, so nothing is held open while
+  // Claude answers. The question and answer are never logged.
+  api.post('/ask', async (req, res) => {
+    res.json(await askAccountant(req.user.id, req.body ?? {}));
   });
 
   // Developer routes: platform role developer only (DEVELOPER_EMAILS in Railway). Row-level security also
@@ -903,7 +911,7 @@ export function createApp(pool, { log } = {}) {
   // Errors -> JSON. User mistakes are 4xx with a readable message; anything else is 500 without internals.
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    if (err instanceof AuthError || err instanceof ReceiptError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof AuthError || err instanceof ReceiptError || err instanceof AskError) return res.status(err.status).json({ error: err.message });
     if (err instanceof LedgerError || err instanceof PayrollError) {
       const status = /not found/i.test(err.message) ? 404 : 400;
       return res.status(status).json({ error: err.message, details: err.details ?? [], ...(err.itemId ? { itemId: err.itemId } : {}) });

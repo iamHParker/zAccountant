@@ -7,6 +7,8 @@ jobs:
     # Pinned: ubuntu-latest became 26.04 (Nov 2026), whose pg_dump/pg_restore are newer than the PostgreSQL 16
     # server and write settings 16 rejects (restore drill test). 24.04 ships the 16 client tools.
     runs-on: ubuntu-24.04
+    # A whole run takes about a minute; a stuck one stops here instead of holding the PR for six hours.
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16

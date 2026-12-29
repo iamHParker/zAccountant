@@ -45,8 +45,8 @@ company**.
 
 ## 3. Finding your way
 
-The blue banner at the top holds the company box on the left, and on the right **🐞 Beta feedback**, your name and
-job, and **Sign out**. The pages are on the light strip just below it, ending with **Help**.
+The blue banner at the top holds the company box on the left, and on the right **💬 Ask the accountant**, **🐞 Beta
+feedback**, your name and job, and **Sign out**. The pages are on the light strip just below it, ending with **Help**.
 
 | Tab | What it's for | Tier |
 |---|---|---|
@@ -66,6 +66,15 @@ You see only the tabs your role and your company's plan include.
 
 **Help** (the last link on the strip) opens the guide for the screen you are on, and its search box finds any guide. The bar along the bottom
 of the screen has the zoom slider, full screen, Options and the build number.
+
+**💬 Ask the accountant** opens a small window where you ask, in your own words, how to do something: "How do I
+reconcile a credit card?" or "What does closing the books do?". The answer comes from this User Guide, as numbered steps.
+The window floats over the page without blocking it, so you can follow the steps on the page beside it: drag it by its
+blue title bar, and drag its bottom-right corner to make it bigger. It opens in the same place next time. **New question**
+starts a fresh conversation; **✕** closes it (the conversation stays until you reload the page). On a phone it fills the
+lower part of the screen. It can't see your books (only the question is sent, never your amounts or names), so for "what
+is my balance" it tells you which report shows it. For a tax decision, check with your CPA. The button shows only when
+the site has it turned on.
 
 ## 4. When something goes wrong
 

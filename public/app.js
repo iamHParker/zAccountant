@@ -10,6 +10,7 @@ import { fillFromReceipt, filledText, droppedPictures, cardAccountFor } from '/r
 import { clockTime, clock12, hhmm, nextDay } from '/clock.js';
 import { payeeKey, payeeRuleText } from '/payee.js';
 import { watchForUpdates } from '/updateCheck.js';
+import { answerHtml, lastAskPlace, keepAskPlace, clampPlace } from '/askText.js';
 
 let updates = null; // the "Newer version available" watcher (public/updateCheck.js), started in mounted()
 import { projectChoices, projectLabel } from '/projectPick.js';
@@ -342,11 +343,13 @@ createApp({
         { id: 'accounts', label: 'Accounts' }, { id: 'payroll', label: 'Payroll' }, { id: 'settings', label: 'Settings' },
       ],
       help: { q: '', id: 'start', from: 'home' },
-      version: '', newerBuild: '', siteFeatures: { receiptReading: false },
+      version: '', newerBuild: '', siteFeatures: { receiptReading: false, askAccountant: false },
       zoom: lastZoom(), ZOOM_MIN, ZOOM_MAX, NEW_CONTACT, COMMENT_LINE, renaming: null, cardNums: '', ENTRY_OWNER, CORRECTABLE, mine: { name: '', current: '', next: '', code: '' }, profile: null,
       MONTHS: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       fullscreen: false, fullscreenOk: !!document.documentElement.requestFullscreen,
       statusMenu: false, bigPhoto: null, prefs: lastPrefs(), STATUS_OPTIONS,
+      // Ask the accountant: a floating window that stays open beside the page (src/services/accountantHelper.js).
+      ask: { open: false, q: '', turns: [], busy: false, error: '', place: null },
       fb: { open: false, note: '', picture: null, pictureSource: null, busy: false, error: '' },
       adm: { from: 'home', data: null, changes: [], edit: null, q: '', resets: [], reset: { email: '', reason: '', twoStep: false }, temp: null, copied: false },
       dev: { from: 'home', summary: null, status: 'new', list: null, report: null, text: '', note: '', copied: false },
@@ -702,6 +705,57 @@ createApp({
       };
       window.addEventListener('afterprint', done);
       window.print();
+    },
+    /** Ask the accountant: open the floating window where it was left (or at the right edge), focus the question box. */
+    openAsk() {
+      const a = this.ask;
+      if (a.open) { a.open = false; return; }
+      const view = { w: window.innerWidth, h: window.innerHeight };
+      a.place = clampPlace(lastAskPlace() ?? { x: view.w - 440, y: 110, w: 420, h: Math.min(620, view.h - 140) }, view);
+      a.open = true; a.error = '';
+      this.$nextTick(() => document.querySelector('.ask-panel textarea')?.focus());
+    },
+    closeAsk() { this.ask.open = false; },
+    newAsk() { Object.assign(this.ask, { turns: [], q: '', error: '' }); this.$nextTick(() => document.querySelector('.ask-panel textarea')?.focus()); },
+    askKey(e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.sendAsk(); } },
+    answerHtml,
+    async sendAsk() {
+      const a = this.ask;
+      const question = a.q.trim();
+      if (!question || a.busy) return;
+      const history = a.turns.filter((t) => !t.failed).map(({ role, text }) => ({ role, text }));
+      a.turns.push({ role: 'user', text: question });
+      a.q = ''; a.busy = true; a.error = '';
+      this.scrollAsk();
+      try {
+        const r = await api('POST', '/ask', { question, history });
+        a.turns.push({ role: 'assistant', text: r.answer });
+      } catch (e) {
+        a.turns.at(-1).failed = true;
+        a.error = e.message; a.q = a.q || question; // put the question back so it can be sent again
+      } finally { a.busy = false; this.scrollAsk(); }
+    },
+    scrollAsk() { this.$nextTick(() => { const el = document.querySelector('.ask-talk'); if (el) el.scrollTop = el.scrollHeight; }); },
+    /** Drag the window by its title bar (mouse, pen or finger); the spot is remembered on this computer. */
+    dragAsk(e) {
+      if (e.button !== 0 || e.target.closest('button') || window.innerWidth <= 640) return;
+      const a = this.ask;
+      const start = { x: e.clientX, y: e.clientY, px: a.place.x, py: a.place.y };
+      const bar = e.currentTarget;
+      bar.setPointerCapture?.(e.pointerId);
+      const move = (m) => {
+        a.place = clampPlace({ ...a.place, x: start.px + m.clientX - start.x, y: start.py + m.clientY - start.y }, { w: window.innerWidth, h: window.innerHeight });
+      };
+      const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); this.keepAskSize(); };
+      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+      e.preventDefault();
+    },
+    /** After a drag or a resize (the corner handle), remember where the window is and how big. */
+    keepAskSize() {
+      const el = document.querySelector('.ask-panel');
+      if (!el || !this.ask.place) return;
+      this.ask.place = clampPlace({ ...this.ask.place, w: el.offsetWidth, h: el.offsetHeight }, { w: window.innerWidth, h: window.innerHeight });
+      keepAskPlace(this.ask.place);
     },
     /** Beta feedback: open the dialog (the picture is taken only if the tester asks for one). */
     openFeedback() { Object.assign(this.fb, { open: true, error: '' }); },
