@@ -68,6 +68,11 @@ choice (Pro, or our own backup job); he chose to decide later, reminder set for 
     `RECEIPT_MODEL=claude-haiku-5-5` makes it about 1/40 of that, `RECEIPT_READS_PER_DAY` (default 200) caps one
     company, `RECEIPT_READING=off` turns it off without removing the key. Set a monthly spend limit in the
     Anthropic console too (Settings → Limits).
+    The same key turns on **💬 Ask the accountant** (answers how-to questions from `docs/user-guide`). It uses Claude
+    Opus 5.6 (`ACCOUNTANT_MODEL` changes it); the guide is cached, so a question costs roughly 2–5¢ (a first question
+    after five quiet minutes, about 15¢). `ASK_ACCOUNTANT_PER_DAY` (default 100) caps one person a day;
+    `ASK_ACCOUNTANT=off` turns it off on its own. Opus 5.6 needs the Anthropic organization's standard 30-day data
+    retention (the default); under zero data retention set `ACCOUNTANT_MODEL=claude-opus-5-5`.
 
 Later: custom domain (e.g. app.zaccountant.com, then set `ALLOWED_HOSTS` to include it), `METRICS_TOKEN` for
 Grafana, an uptime monitor on `/healthz`.

@@ -489,3 +489,32 @@ button.link.phase-link { font-weight: 700; }
    in for this project or customer, grey when there is nothing to pull. */
 button.pull-ready { background: var(--bad); border-color: var(--bad); color: var(--card); font-weight: 600; }
 button.pull-none { color: var(--muted); }
+
+/* Ask the accountant (Homer, 2026-12-29): a floating window beside the page, not a pop-up; nothing covers the page
+   behind. Its spot and size are set from app.js (ask.place); the corner handle resizes it. */
+.ask-panel { position: fixed; z-index: 4; display: flex; flex-direction: column; min-width: 300px; min-height: 260px;
+  max-width: 100vw; max-height: 100vh; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 10px 32px rgba(0, 0, 0, .28); resize: both; overflow: hidden; }
+.ask-bar { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; background: var(--banner, var(--brand));
+  color: var(--banner-ink, #fff); cursor: move; user-select: none; touch-action: none; }
+.ask-bar strong { flex: 1; }
+.ask-bar button.link { color: inherit; text-decoration: underline; margin: 0; padding: 2px 4px; }
+.ask-bar button.ask-close { background: transparent; color: inherit; border: 0; font-size: 16px; padding: 2px 8px; margin: 0; cursor: pointer; }
+.ask-talk { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ask-hello p { margin: 0 0 8px; }
+button.ask-try { display: block; text-align: left; margin: 0 0 6px; border-radius: 16px; padding: 4px 12px; }
+.ask-q { align-self: flex-end; max-width: 85%; background: var(--chip-bg); color: var(--chip-ink); padding: 8px 12px; border-radius: 12px 12px 2px 12px; white-space: pre-wrap; }
+.ask-q.failed { opacity: .6; }
+.ask-a { max-width: 95%; background: var(--bg); padding: 8px 12px; border-radius: 12px 12px 12px 2px; line-height: 1.45; }
+.ask-a p { margin: 0 0 8px; } .ask-a p:last-child { margin-bottom: 0; }
+.ask-a ol, .ask-a ul { margin: 0 0 8px; padding-left: 22px; } .ask-a li { margin: 2px 0; }
+.ask-wait { margin: 0; font-style: italic; }
+.ask-form { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; border-top: 1px solid var(--line); }
+.ask-form textarea { margin: 0; resize: none; }
+.ask-form button { margin: 0; }
+@media (max-width: 640px) {
+  /* A phone has no room beside the page: the window fills the lower part of the screen instead and doesn't move. */
+  .ask-panel { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100% !important; height: 70vh !important;
+    border-radius: 12px 12px 0 0; resize: none; }
+  .ask-bar { cursor: default; }
+}

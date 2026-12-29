@@ -13,6 +13,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY src ./src
 COPY public ./public
+# The User Guide is what "Ask the accountant" answers from (src/services/accountantHelper.js).
+COPY docs/user-guide ./docs/user-guide
 USER node
 EXPOSE 3000
 CMD ["node", "src/server.js"]

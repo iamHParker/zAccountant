@@ -406,6 +406,19 @@ report is sent only when the tester presses Send, with an optional JPEG of the s
 Developers triage reports, edit a Claude-ready write-up (the reporter's name and email are left out), see the last
 100 server errors, and download a database backup (`src/jobs/backup.js`, pg_dump).
 
+## Ask the accountant (`src/services/accountantHelper.js`, `public/askText.js`)
+`POST /api/ask` `{ question, history: [{ role, text }] }` → `{ answer }`. Any signed-in person (like Beta feedback):
+it reads nothing from a company, so it names no company permission and opens no database scope. The system prompt is
+the instructions plus `docs/user-guide/*.md` and the Help articles (`public/help.js`, tags stripped), read once and
+cached by Anthropic (`cache_control` on the guide block), so only the conversation is new each time. The Dockerfile
+copies `docs/user-guide` into the image for this (`.dockerignore` lets that folder through). The browser keeps the
+conversation and sends it back each time; `cleanHistory` keeps 20 alternating turns at most. Nothing is stored or
+logged. Off unless `ANTHROPIC_API_KEY` is set (`askingOn`, `GET /api/public/features` → `askAccountant`); a per-person
+daily cap in memory. The answer is plain text with `**bold**` and lists; `answerHtml` escapes everything first, then
+puts back only `<p> <ol> <ul> <li> <strong> <em>`, so `v-html` is safe. The window is an `aside.ask-panel`, not an
+`.overlay`: no shade, the page stays usable; dragged by `.ask-bar` (pointer events), resized with CSS `resize: both`,
+its spot kept in `localStorage` (`zacc.askPlace`, kept on screen by `clampPlace`). Below 640px it is a bottom sheet.
+
 ## Tax-ready level 1 (`taxService.js`, `src/core/taxLines.js`, migration 018; plan feature `tax`)
 Accounts get a tax CATEGORY (`account_tax_categories`; no row = `suggestCategory`, shown as suggested), and each form
 (`TAX_FORMS`: Schedule C, 1065, 1120-S, 1120) places a category on a line or names where it goes instead

@@ -61,3 +61,6 @@ that aren't obvious from the code. Read the entry for a feature before changing 
   the `setup` tab; Home's "Finish setting up" list. Entity type feeds Tax-ready (`src/core/entityTypes.js`).
 - Tax-ready level 1 (plan feature `tax`, migration 018): `src/core/taxLines.js` (categories → form lines, 1099 threshold
   by year), `src/services/taxService.js`; Reports tabs Tax Summary, 1099-NEC, W-2 / W-3.
+- Ask the accountant (Homer 2026-12-29; programmers' guide ch. 5): header button → floating, draggable window that must
+  never block the page (Homer: side by side while doing the steps). Answers only from `docs/user-guide` + Help articles;
+  never send company data to it without asking Homer. Keep the guide current: it is what the helper knows.

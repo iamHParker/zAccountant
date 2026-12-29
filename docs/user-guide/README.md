@@ -4,8 +4,8 @@ zAccountant keeps a small business's books, sends invoices, pays bills, reconcil
 companies in Texas, Colorado, California and Washington DC.
 
 This guide is arranged **by tier**: what everyone uses first, then what each plan adds. Read the chapters for the
-tiers your company has. Inside the app, the **Help** link (after Settings) opens the short guide for the screen you are on, and
-**🐞 Beta feedback** sends us a problem report.
+tiers your company has. Inside the app, the **Help** link (after Settings) opens the short guide for the screen you are on,
+**💬 Ask the accountant** answers a how-to question from this guide, and **🐞 Beta feedback** sends us a problem report.
 
 | Tier | Chapter | Who has it |
 |---|---|---|
@@ -26,6 +26,7 @@ Find the task, follow the link.
 **Getting started**
 
 - [make an account and set up two-step sign-in](tier-0-everyone.md#1-creating-your-account)
+- [ask how to do something, in your own words (Ask the accountant)](tier-0-everyone.md#3-finding-your-way)
 - [start a company, or join someone else's](tier-0-everyone.md#2-your-company)
 - [sign in with Face ID, Touch ID or Windows Hello (passkeys)](tier-0-everyone.md#6-keeping-your-account-safe)
 - [change my name or password](tier-0-everyone.md#6-keeping-your-account-safe)

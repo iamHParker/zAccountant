@@ -55,7 +55,7 @@ test('receipt reading: off without a key, then desk and phone both read, nothing
 
   // No API key on the server: the buttons stay hidden and the routes say so.
   delete process.env.ANTHROPIC_API_KEY;
-  assert.deepEqual(ok(await client().call('GET', '/api/public/features')), { receiptReading: false });
+  assert.deepEqual(ok(await client().call('GET', '/api/public/features')), { receiptReading: false, askAccountant: false });
   assert.equal(ok(await phone.call('GET', '/api/road')).receiptReading, false);
   assert.equal((await desk.call('POST', `${b}/receipts/read`, { picture: JPEG })).status, 503);
   assert.equal(seen.length, 0);
@@ -63,7 +63,7 @@ test('receipt reading: off without a key, then desk and phone both read, nothing
   // With a key: both routes read, through the SDK, to the stand-in.
   process.env.ANTHROPIC_API_KEY = 'sk-test';
   process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${fake.address().port}`;
-  assert.deepEqual(ok(await client().call('GET', '/api/public/features')), { receiptReading: true });
+  assert.deepEqual(ok(await client().call('GET', '/api/public/features')), { receiptReading: true, askAccountant: true });
   assert.equal(ok(await phone.call('GET', '/api/road')).receiptReading, true);
   const expected = { isReceipt: true, vendor: 'Hampton Inn Selma', amount: '318.44', currency: 'USD', date: '2026-10-05', kind: 'lodging', description: 'Hotel, 2 nights', cardBrand: null, cardLast4: null, amountUnsure: false, gallons: null, pricePerGallon: null };
   assert.deepEqual(ok(await desk.call('POST', `${b}/receipts/read`, { picture: JPEG })), expected);
